@@ -1,0 +1,721 @@
+{
+  "contractName": "OnceRegistry",
+  "compiler": "0.8.28+commit.7893614a.Emscripten.clang",
+  "abi": [
+    {
+      "inputs": [],
+      "name": "AlreadyDecided",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "BadExpiry",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ConsentInactive",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "DuplicateOfficer",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "EmptyGrant",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "EmptyName",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "EmptyParcel",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotConsentOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotOfficer",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "RequestExpired",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "SelfApproval",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "UnknownConsent",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "UnknownPlatform",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "UnknownRequest",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ZeroAddress",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "requestId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "consentId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "approver",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "approverIndex",
+          "type": "uint8"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "grantHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "AccessApproved",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "requestId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "consentId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "denier",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "denierIndex",
+          "type": "uint8"
+        }
+      ],
+      "name": "AccessDenied",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "requestId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "consentId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "requester",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "requesterIndex",
+          "type": "uint8"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "name": "AccessRequested",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "consentId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "user",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "platformId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "parcelHash",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "purpose",
+          "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "expiresAt",
+          "type": "uint64"
+        }
+      ],
+      "name": "ConsentGranted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "consentId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "user",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "platformId",
+          "type": "uint256"
+        }
+      ],
+      "name": "ConsentRevoked",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "platformId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "admin",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address[3]",
+          "name": "officers",
+          "type": "address[3]"
+        }
+      ],
+      "name": "PlatformRegistered",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "OFFICERS",
+      "outputs": [
+        {
+          "internalType": "uint8",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "REQUEST_TTL",
+      "outputs": [
+        {
+          "internalType": "uint64",
+          "name": "",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "requestId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "grantHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "approveAccess",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "consentCount",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "user",
+          "type": "address"
+        }
+      ],
+      "name": "consentsOf",
+      "outputs": [
+        {
+          "internalType": "uint256[]",
+          "name": "",
+          "type": "uint256[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "requestId",
+          "type": "uint256"
+        }
+      ],
+      "name": "denyAccess",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "consentId",
+          "type": "uint256"
+        }
+      ],
+      "name": "getConsent",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "user",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "platformId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "parcelHash",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "string",
+              "name": "purpose",
+              "type": "string"
+            },
+            {
+              "internalType": "uint64",
+              "name": "grantedAt",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint64",
+              "name": "expiresAt",
+              "type": "uint64"
+            },
+            {
+              "internalType": "bool",
+              "name": "revoked",
+              "type": "bool"
+            }
+          ],
+          "internalType": "struct OnceRegistry.Consent",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "platformId",
+          "type": "uint256"
+        }
+      ],
+      "name": "getPlatform",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "string",
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "internalType": "address",
+              "name": "admin",
+              "type": "address"
+            },
+            {
+              "internalType": "address[3]",
+              "name": "officers",
+              "type": "address[3]"
+            }
+          ],
+          "internalType": "struct OnceRegistry.Platform",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "requestId",
+          "type": "uint256"
+        }
+      ],
+      "name": "getRequest",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "consentId",
+              "type": "uint256"
+            },
+            {
+              "internalType": "address",
+              "name": "requester",
+              "type": "address"
+            },
+            {
+              "internalType": "uint8",
+              "name": "requesterIndex",
+              "type": "uint8"
+            },
+            {
+              "internalType": "string",
+              "name": "reason",
+              "type": "string"
+            },
+            {
+              "internalType": "uint64",
+              "name": "requestedAt",
+              "type": "uint64"
+            },
+            {
+              "internalType": "enum OnceRegistry.Status",
+              "name": "status",
+              "type": "uint8"
+            },
+            {
+              "internalType": "address",
+              "name": "decidedBy",
+              "type": "address"
+            },
+            {
+              "internalType": "uint8",
+              "name": "deciderIndex",
+              "type": "uint8"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "grantHash",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "decidedAt",
+              "type": "uint64"
+            }
+          ],
+          "internalType": "struct OnceRegistry.Request",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "platformId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "parcelHash",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "string",
+          "name": "purpose",
+          "type": "string"
+        },
+        {
+          "internalType": "uint64",
+          "name": "expiresAt",
+          "type": "uint64"
+        }
+      ],
+      "name": "grantConsent",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "consentId",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "consentId",
+          "type": "uint256"
+        }
+      ],
+      "name": "isActive",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "platformId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "who",
+          "type": "address"
+        }
+      ],
+      "name": "officerIndex",
+      "outputs": [
+        {
+          "internalType": "uint8",
+          "name": "index",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "platformCount",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "internalType": "address[3]",
+          "name": "officers",
+          "type": "address[3]"
+        }
+      ],
+      "name": "registerPlatform",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "platformId",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "consentId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "string",
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "name": "requestAccess",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "requestId",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "requestCount",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "consentId",
+          "type": "uint256"
+        }
+      ],
+      "name": "requestsOf",
+      "outputs": [
+        {
+          "internalType": "uint256[]",
+          "name": "",
+          "type": "uint256[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "consentId",
+          "type": "uint256"
+        }
+      ],
+      "name": "revokeConsent",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60808060405234601557611877908161001b8239f35b600080fdfe6080604052600436101561001257600080fd5b60003560e01c806316a0042c146112215780631edb91971461120357806321c841c7146111e75780632e5f56d51461116c57806351665a5a14610dfa5780635badbe4c14610ddc5780635bd22c9814610cb25780635f2aefde14610c39578063650d4f6a14610c1b578063687e2f3914610baf5780637a0e09aa14610a8e57806382afd23b14610a66578063894eb018146109d55780639d985e6f146106ac578063a274a3571461066f578063c58343ef146104a6578063d1502390146104885763dab52a76146100e257600080fd5b34610483576040366003190112610483576004356024356001600160401b03811161048357610115903690600401611301565b61011e836116ab565b610127846115d3565b1561047257600101543361013a9161162e565b926002549384936040519061014e826113a5565b8382526020820191338352604081019360ff16908185523661017190888561141e565b606082019081526080820190426001600160401b0316825260a083016001815260c08401916000835260e08501976000895261010086019960008b5261012087019e8f60009052600160401b1115610446576101d38e6001810160025561168c565b97909761045c575187559051600187018054925160ff60a01b60a09190911b166001600160a01b039092166001600160a81b03199093169290921717905551805160028601916001600160401b03821161044657819061023384546114bd565b601f8111610409575b50602090601f83116001146103a457600092610399575b50508160011b916000199060031b1c19161790555b6001600160401b038060038601945116166001600160401b031984541617835551956004871015610383578254915168010000000000000000600160e81b031990921660409790971b60ff60401b169690961760489190911b600160481b600160e81b031617815560209989967fde71fc4f256493aa02961b4ddd8cbd7b121477fc7b20737d597752ffe6bdf933966001600160401b039360059385939092909161032a9160ff9051825460ff60e81b1916911660e81b60ff60e81b16179055565b5160048601555116920191166001600160401b0319825416179055846000526004885261035b846040600020611605565b610378604051928392835260408a8401523397604084019161150e565b0390a4604051908152f35b634e487b7160e01b600052602160045260246000fd5b015190503880610253565b60008581528281209350601f198516905b8181106103f157509084600195949392106103d8575b505050811b019055610268565b015160001960f88460031b161c191690553880806103cb565b929360206001819287860151815501950193016103b5565b61043690856000526020600020601f850160051c8101916020861061043c575b601f0160051c01906114f7565b3861023c565b9091508190610429565b634e487b7160e01b600052604160045260246000fd5b634e487b7160e01b600052600060045260246000fd5b630331267960e41b60005260046000fd5b600080fd5b34610483576000366003190112610483576020604051620151808152f35b346104835760203660031901126104835760043560006101206040516104cb816113a5565b8281528260208201528260408201526060808201528260808201528260a08201528260c08201528260e082015282610100820152015260025481101561065e576105149061168c565b5060405190610522826113a5565b8054825260018101546020830160018060a01b038216815260ff604085019260a01c1682526105536002840161152f565b936060810194855260038401549360808201936001600160401b038616855260ff8660401c1660a084019160048210156103835760209860ff61060e926001600160401b0394865260c088019860018060a01b038c60481c168a528260e08a019c60e81c168c5285600560048a0154996101008c019a8b52015416986101208101998a526040519d8e918183525191015260018060a01b0390511660408d0152511660608b01525161014060808b01526101608a019061132e565b95511660a08801525160048110156103835760c087015291516001600160a01b031660e0860152925160ff166101008501525161012084015290516001600160401b031661014083015281900390f35b636d08029760e01b60005260046000fd5b34610483576040366003190112610483576024356001600160a01b0381168103610483576106a160209160043561162e565b60ff60405191168152f35b34610483576080366003190112610483576044356001600160401b038111610483576106dc903690600401611301565b606435906001600160401b0382168203610483576106fb6004356116d3565b50602435156109c457426001600160401b03831611156109b35760015491604051936107268561138a565b3385526020850194600435865260408101602435815261074736868561141e565b606083019081526001600160401b034216608084015260a08301906001600160401b038616825260c084019260008452600160401b89101561044657600189016001556107938961149e565b9a909a61045c5785518b546001600160a01b0319166001600160a01b0391909116178b555160018b01555160028a01555180519098906001600160401b038111610446576020996107e760038401546114bd565b601f8111610980575b508a90601f83116001146108fc57608060046001600160401b03999795856108b69a98968c9687966000926108f1575b50508160011b916000199060031b1c19161760038201555b01950151161686198454161783555167ffffffffffffffff60401b83549160401b169067ffffffffffffffff60401b191617825551151581549060ff60801b9060801b169060ff60801b1916179055336000526003875261089d866040600020611605565b604051946024358652606088870152606086019161150e565b91166040830152827f861646b77533d3e112d4224177908ef4a7556c2977ca66764d6108b362b9d289600435938033940390a4604051908152f35b015190503880610820565b9060038401600052806000209160005b601f1985168110610969575060046001600160401b039997956001868c9687966080966108b69e9c9a601f19811610610950575b505050811b016003820155610838565b015160001960f88460031b161c19169055388080610940565b91928d60018192868501518155019401920161090c565b6109ad90600385016000528c600020601f850160051c8101918e861061043c57601f0160051c01906114f7565b8b6107f0565b63f4ad9a1f60e01b60005260046000fd5b63f282e2ab60e01b60005260046000fd5b34610483576040366003190112610483576004356024356109f5826116f7565b92908215610a5557600381016802000000000000000060ff60401b19825416179055826004820155549160ff6040519416845260208401527f5e743909a8af87423f6c152c5c071683c8211a23768c1fdad56345e88be3066660403394a4005b63b5b6936d60e01b60005260046000fd5b34610483576020366003190112610483576020610a846004356115d3565b6040519015158152f35b3461048357602036600319011261048357600060c0604051610aaf8161138a565b8281528260208201528260408201526060808201528260808201528260a08201520152610add6004356116ab565b604051610ae98161138a565b81546001600160a01b031681526001820154602082019081526002830154604083019081529092906001600160401b036004610b276003850161152f565b936060860194855201549181610b946080870195828616875260a0880193838760401c16855260ff60c08a019760801c1615158752604051998a9960208b5260018060a01b0390511660208b01525160408a01525160608901525160e0608089015261010088019061132e565b94511660a0860152511660c084015251151560e08301520390f35b3461048357602036600319011261048357600435610bcc816116f7565b9190600381016803000000000000000060ff60401b19825416179055549060ff604051931683527fe13585269c6a0b15c4968e91c6645f08f3979ea4c1d04feedeae937e81ea459360203394a4005b34610483576000366003190112610483576020600054604051908152f35b34610483576020366003190112610483576004356000526004602052604060002060405190816020825491828152019160005260206000209060005b818110610c9c57610c9885610c8c818703826113c1565b604051918291826112c7565b0390f35b8254845260209093019260019283019201610c75565b3461048357602036600319011261048357604051610ccf8161136f565b60608152600060208201526060906040805191610cec84846113c1565b833684370152610cfd6004356116d3565b60405191610d0a8361136f565b610d138261152f565b835260018201546001600160a01b03166020840190815260405190926002016000825b60038210610dbc57610d7287878787610d4f82826113c1565b60408401908152604051948594602086525160a0602087015260c086019061132e565b92516001600160a01b03166040850152519060009084015b60038210610d99575050500390f35b82516001600160a01b031681528594506020928301926001929092019101610d8a565b82546001600160a01b031681526001928301929190910190602001610d36565b34610483576000366003190112610483576020600254604051908152f35b34610483576080366003190112610483576004356001600160401b03811161048357610e2a903690600401611301565b903660841161048357811561115b5760005b600381106110cd57506000549060405190610e568261136f565b610e6136858361141e565b82526020820191338352604051610e796060826113c1565b6000936024825b608482106110b557505060408301918252600160401b8610156110a157600186018555610eac86611464565b93909361108d57518051906001600160401b038211611079578190610ed186546114bd565b601f8111611049575b50602090601f8311600114610fe6578892610fdb575b50508160011b916000199060031b1c19161783555b516001830180546001600160a01b0319166001600160a01b039290921691909117905551835b60038110610fbb57505050610f4c906040519460808652608086019161150e565b90602490602085015b60038210610f9357505050817fb761526460122fcc18ee5efe4b0b27eaf1422e1a3185d8d3311bb78579f277d88460209533940390a3604051908152f35b60019060209081906001600160a01b03610fac876112b3565b16815201930191019091610f55565b81516001600160a01b031660028285010155602090910190600101610f2b565b015190508980610ef0565b8689528189209250601f198416895b8181106110315750908460019594939210611018575b505050811b018355610f05565b015160001960f88460031b161c1916905589808061100b565b92936020600181928786015181550195019301610ff5565b61107390878a5260208a20601f850160051c8101916020861061043c57601f0160051c01906114f7565b8a610eda565b634e487b7160e01b87526041600452602487fd5b634e487b7160e01b86526004869052602486fd5b634e487b7160e01b85526041600452602485fd5b602080916110c2846112b3565b815201910190610e80565b6001600160a01b036110e66110e1836113e2565b61140a565b161561114a5760005b8181106110ff5750600101610e3c565b61110b6110e1836113e2565b6001600160a01b0361111f6110e1846113e2565b6001600160a01b03909216911614611139576001016110ef565b636779fefd60e01b60005260046000fd5b63d92e233d60e01b60005260046000fd5b632ef1310560e01b60005260046000fd5b34610483576020366003190112610483576004356001600160a01b03811690819003610483576000526003602052604060002060405190816020825491828152019160005260206000209060005b8181106111d157610c9885610c8c818703826113c1565b82548452602090930192600192830192016111ba565b3461048357600036600319011261048357602060405160038152f35b34610483576000366003190112610483576020600154604051908152f35b346104835760203660031901126104835760043561123e816116ab565b80546001600160a01b031633036112a257600481019081549160ff8360801c166104725760ff60801b19909216600160801b17909155600101549033907f563e8055f4e0636d85fcd1b6388234884f212da5648b6c69901181dfba62b88e600080a4005b630e8ae63f60e31b60005260046000fd5b35906001600160a01b038216820361048357565b602060408183019282815284518094520192019060005b8181106112eb5750505090565b82518452602093840193909201916001016112de565b9181601f84011215610483578235916001600160401b038311610483576020838186019501011161048357565b919082519283825260005b84811061135a575050826000602080949584010152601f8019910116010190565b80602080928401015182828601015201611339565b606081019081106001600160401b0382111761044657604052565b60e081019081106001600160401b0382111761044657604052565b61014081019081106001600160401b0382111761044657604052565b90601f801991011681019081106001600160401b0382111761044657604052565b60038110156113f45760051b60240190565b634e487b7160e01b600052603260045260246000fd5b356001600160a01b03811681036104835790565b9291926001600160401b0382116104465760405191611447601f8201601f1916602001846113c1565b829481845281830111610483578281602093846000960137010152565b6000548110156113f45760008080526005919091027f290decd9548b62a8d60345a988386fc84ba6bc95484008f6362f93160ef3e5630191565b6001548110156113f45760016000526005602060002091020190600090565b90600182811c921680156114ed575b60208310146114d757565b634e487b7160e01b600052602260045260246000fd5b91607f16916114cc565b818110611502575050565b600081556001016114f7565b908060209392818452848401376000828201840152601f01601f1916010190565b9060405191826000825492611543846114bd565b80845293600181169081156115b1575060011461156a575b50611568925003836113c1565b565b90506000929192526020600020906000915b818310611595575050906020611568928201013861155b565b602091935080600191548385890101520191019091849261157c565b90506020925061156894915060ff191682840152151560051b8201013861155b565b6115de6004916116ab565b015460ff8160801c161590816115f2575090565b6001600160401b03915060401c16421090565b805490600160401b82101561044657600182018082558210156113f45760005260206000200155565b61163a909291926116d3565b9160005b600360ff82161061165a57637bc8492d60e11b60005260046000fd5b60038110156113f457838101600201546001600160a01b038381169116146116875760010160ff1661163e565b925050565b6002548110156113f45760026000526006602060002091020190600090565b6001548110156116c2576116be9061149e565b5090565b639196334960e01b60005260046000fd5b6000548110156116e6576116be90611464565b6333e1429d60e11b60005260046000fd5b60025481101561065e5761170a9061168c565b50809160038201805460ff8160401c1660048110156103835760010361183057835490611736826115d3565b15610472576001600160401b03620151809116016001600160401b03811161181a576001600160401b0316421161180957600161177561177f9261149e565b500154339061162e565b9260018060a01b0360018201541633146117f857815460ff60e81b60e886901b167fffff000000000000000000000000000000000000000000ffffffffffffffffff909116600160481b600160e81b033360481b161717909155600501805467ffffffffffffffff1916426001600160401b0316179055565b633cf0df2360e01b60005260046000fd5b637f780e6960e11b60005260046000fd5b634e487b7160e01b600052601160045260246000fd5b638fc60d5d60e01b60005260046000fdfea264697066735822122087fc16fe644a8e0cb6c33eb75a983274a68c5da041c1449b1e3a76cf88d58c2b64736f6c634300081c0033"
+}

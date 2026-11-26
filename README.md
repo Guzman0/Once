@@ -4,30 +4,69 @@
 
 Built for Build Before Q-Day, the QoreChain Developer Fest (Encrypted Apps).
 
-> Work in progress. This README will grow as the build lands.
+> Work in progress. The cryptography, the contract and an offline end-to-end demo are done and tested. Testnet deployment and the web app are next.
 
 ## The problem
 
-Every crypto user sends passport scans and selfies to platform after platform, and each copy sits in a database waiting to leak. The biggest risk is not hackers but insiders: in 2025, bribed support agents at a major exchange copied customers' government ID images, and those customers were then targeted by scammers.
+Every crypto user sends passport scans and selfies to platform after platform, and each copy sits in a database waiting to leak. The biggest risk is not hackers but insiders: in 2025, bribed support agents at a major exchange copied customers' government ID images, and those customers were then targeted by scammers posing as the exchange.
 
 ID documents never expire in an attacker's hands. A passport number and a face stay the same for decades, which makes KYC data the ideal target for "harvest now, decrypt later".
 
 ## What Once does
 
-1. **Seal once.** The user encrypts their ID documents on their own device with ML-KEM-1024 (QoreSeal). Nothing readable leaves the device.
-2. **Share by consent.** When a platform needs KYC, the user seals a copy to that platform and records the consent on QoreChain: who, why, and until when.
-3. **No single insider can open it.** Each document key is split 2-of-3 across the platform's compliance officers. One officer alone, or one bribed agent, gets nothing.
-4. **Every opening is logged.** Access requests and approvals are recorded on chain, so the user can see who opened their ID and when.
-5. **Revoke and expire.** The user can withdraw consent at any time.
+1. **Seal once.** The user encrypts their ID document on their own device with a fresh key. Nothing readable leaves the device.
+2. **No single insider can open it.** The document key is split 2-of-3 (Shamir), and each share is sealed with QoreSeal (ML-KEM-1024 + X25519) to one of the platform's three compliance officers. One share alone reveals nothing.
+3. **Share by consent.** The user records consent on QoreChain: which platform, for what purpose, until when, and the fingerprint of the exact parcel they handed over.
+4. **Two officers to open, both on the record.** One officer requests access with a reason. A different officer approves by re-sealing their share to the requester for that one request, and records the fingerprint of that grant on chain. Only then can the document be opened.
+5. **The user sees everything and can revoke.** Every request, approval and denial is public. After revocation or expiry, the contract refuses new requests and approvals.
+
+## Try it (offline)
+
+Requires Node.js 20 or newer.
+
+```sh
+npm install
+npm run demo   # the whole story: sealing, consent, a bribed agent refused, a 2-officer review, revocation
+npm test       # 21 tests: cryptography and contract
+```
+
+The demo uses the real cryptography and the real contract, on an in-memory EVM.
+
+## How it is built
+
+| Part | Where | What it does |
+|---|---|---|
+| Cryptography | [`lib/once.mjs`](lib/once.mjs) | AES-256-GCM document encryption, 2-of-3 Shamir split of the key, each share sealed with QoreSeal to one officer, grants re-sealed to the requester. Every ciphertext is bound (AAD) to the chain, platform, document, officer and request, so nothing can be replayed elsewhere. |
+| Contract | [`contracts/OnceRegistry.sol`](contracts/OnceRegistry.sol) | Platforms and their three officers, consent with purpose and expiry, revocation, two-officer access with the grant fingerprint, and read functions for the user's dashboard. |
+| Tests | [`test/`](test) | The bribed agent alone, an outsider, replayed grants, tampered parcels, self-approval, revoked and expired consent, late approvals. |
+| Demo | [`scripts/demo.mjs`](scripts/demo.mjs) | The full flow, end to end. |
+
+## Security notes
+
+- **What Once stops:** a single insider (or anyone who bribes one) reading a document; reading a document without leaving a public record; reusing an approval for another document or request; opening anything after the user revokes consent.
+- **What it does not stop:** two officers colluding, or an officer keeping a copy of a document they were allowed to open. Once removes the single point of failure and makes every access visible; it cannot make an authorised reader forget.
+- **Metadata is public:** consents and access requests are on chain (who, which platform, when). The documents and their contents never are.
+- QoreSeal is pending external review before 1.0, as its authors note.
 
 ## Status
 
-- [ ] Client-side sealing and 2-of-3 key split
-- [ ] Consent registry contract (QoreChain EVM)
-- [ ] 2-of-3 access flow with on-chain log
-- [ ] User dashboard
-- [ ] Attack demo: a single officer cannot open a file
-- [ ] Tests, threat model, demo video
+- [x] Client-side sealing and 2-of-3 key split
+- [x] Consent registry contract
+- [x] 2-of-3 access flow with on-chain log
+- [x] Attack demo: a single officer cannot open a file
+- [x] Tests (21) and offline demo
+- [ ] Deploy to QoreChain testnet (`qorechain-diana`)
+- [ ] Officers' keys from the on-chain KEM registry with recipient cards
+- [ ] Web app: user dashboard and officer console
+- [ ] Demo video
+
+## Credits
+
+- [QoreSeal](https://github.com/qorechain/qoreseal) (`@qorechain/qoreseal`, Apache-2.0) for ML-KEM-1024 sealing.
+- [shamir-secret-sharing](https://github.com/privy-io/shamir-secret-sharing) (Apache-2.0) for the 2-of-3 split.
+- [@noble/ciphers](https://github.com/paulmillr/noble-ciphers) and [@noble/hashes](https://github.com/paulmillr/noble-hashes) (MIT) for AES-256-GCM and SHA-256.
+- QoreChain's [Build Before Q-Day workshops](https://github.com/qorechain/build-before-qday) for the patterns this builds on.
+- Built with the help of Claude (Anthropic) as an AI coding assistant.
 
 ## Licence
 
