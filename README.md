@@ -10,7 +10,7 @@ Built for Build Before Q-Day, the QoreChain Developer Fest (Encrypted Apps).
 - **Every track requirement mapped to its evidence, and the full live run with transaction links:** [JUDGES.md](JUDGES.md).
 - **The key moment:** a bribed compliance officer cannot open a passport with her one share (cryptography), and cannot approve her own request ([refused by the contract on chain](JUDGES.md#the-live-run-27-nov-2026)).
 - **What is and isn't cryptographic:** [Security model](#security-model). Once uses Shamir 2-of-3 key splitting, not threshold decryption, and says exactly what that does and does not protect.
-- **Try it in your browser:** [guzman0.github.io/once](https://guzman0.github.io/once/). The encryption and the 2-of-3 split are real; the officers' keys are generated in the page and the registry's rules run locally. The page links the same flow live on testnet.
+- **Try it in your browser:** [once-kyc.netlify.app](https://once-kyc.netlify.app/). The encryption and the 2-of-3 split are real; the officers' keys are generated in the page and the registry's rules run locally. The page links the same flow live on testnet.
 - **Or in a terminal, offline, in a minute:** `npm install && npm run demo`.
 
 ## The problem
@@ -101,7 +101,7 @@ What happens on chain:
 - [x] Tests (22) and offline demo
 - [x] Testnet scripts: key registration, scoped windows, deployment, live run
 - [x] Live run on QoreChain testnet (`qorechain-diana`) with transaction evidence
-- [x] Web app: Ada's side, the compliance desk and her access record (`web/`, built to `docs/`; run locally with `npm run web`)
+- [x] Web app: Ada's side, the compliance desk and her access record (`web/`, built to `docs/` and hosted on Netlify; run locally with `npm run web`)
 - [ ] Demo video
 
 ## Credits

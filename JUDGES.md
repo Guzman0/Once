@@ -8,7 +8,7 @@ Explorer links open on `explore.qore.network`; switch the explorer to **Testnet*
 
 1. Read the problem: [README](README.md#the-problem). Bribed insiders, not hackers, leaked customers' passport scans at a major exchange in 2025.
 2. Watch the bribed agent fail, on chain: [`evidence/testnet-run.json`](evidence/testnet-run.json), steps 5 and 6 below.
-3. Run it yourself, offline, in under a minute: `npm install && npm run demo`, then `npm test` (22 tests).
+3. Try it in your browser at [once-kyc.netlify.app](https://once-kyc.netlify.app/), or run it yourself, offline, in under a minute: `npm install && npm run demo`, then `npm test` (22 tests).
 
 ## Track requirements, with evidence
 
