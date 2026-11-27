@@ -36,6 +36,8 @@ Explorer links open on `explore.qore.network`; switch the explorer to **Testnet*
 
 Machine-readable: [`evidence/testnet-deployment.json`](evidence/testnet-deployment.json), [`evidence/testnet-run.json`](evidence/testnet-run.json), [`evidence/testnet-setup.json`](evidence/testnet-setup.json).
 
+**What the explorer shows for the EVM transactions (steps 1, 2, 4, 5, 7, 8 and 9):** they are signed with classical secp256k1, like every EVM-lane transaction on QoreChain, so the explorer marks them "not quantum-safe". It also shows that each ran inside a "Post-quantum authorized window" opened by a hybrid ML-DSA-87 transaction: the admin's window ([setup](evidence/testnet-setup.json)) for steps 1 and 2, and for steps 4 to 9 Ada's, Sarah's and Ben's windows from step 3, which admit transactions to OnceRegistry only. The post-quantum-signed transactions are the key registrations and the window openings. Details: [SECURITY.md](SECURITY.md#signatures-on-chain).
+
 ## What is new here
 
 - **2-of-3 key splitting over QoreSeal.** QoreSeal seals to recipients; Once splits the document key 2-of-3 (Shamir) and seals one share to each officer, so no single officer can decrypt. This is key splitting, not threshold decryption: the approved officer rebuilds the key on her device.

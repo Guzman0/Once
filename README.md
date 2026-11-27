@@ -56,6 +56,7 @@ npm run live -- status    # balances, keys and windows at any time
 What happens on chain:
 
 - Every native transaction is hybrid-signed (secp256k1 + ML-DSA-87), except each account's one-time ML-DSA-87 key registration, which carries a proof of possession.
+- The contract calls (consent, requests, approvals, revocation) are EVM transactions and are signed with classical secp256k1, as all EVM-lane transactions are; the explorer marks them "not quantum-safe". What bounds them is the post-quantum-authorized window each runs in (see [SECURITY.md](SECURITY.md#signatures-on-chain)).
 - Each officer publishes an ML-KEM-1024 key in QoreChain's key registry. Ada reads those keys from the chain and seals to them; she never takes a key from the officers directly.
 - Ada's and the officers' EVM windows are scoped to the OnceRegistry address, so their accounts cannot send EVM transactions anywhere else.
 - The transactions are saved to `evidence/testnet-run.json` and `evidence/testnet-deployment.json`, and a sample sealed parcel to `evidence/sample-parcel.json`.

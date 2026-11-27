@@ -29,6 +29,12 @@ There is no key server or release service. Shares move directly between officers
 
 **This is a procedural control, not a cryptographic one.** Two officers who collude can exchange their shares outside Once, rebuild the key and never touch the registry. What the registry gives the user is a public record of every access that goes through it, and a contract that refuses the ones it should.
 
+## Signatures on chain
+
+- **Native-lane transactions are hybrid-signed** (secp256k1 + ML-DSA-87): every account's key registration, each officer's ML-KEM-1024 key publication, the funding transfers and every EVM window opening. Each account's one-time ML-DSA-87 key registration carries a proof of possession.
+- **Contract calls are not post-quantum signed.** Consent, requests, approvals and revocation are EVM transactions, signed with classical secp256k1 (EIP-155), as every EVM-lane transaction on QoreChain is. The explorer marks them "not quantum-safe". Their authority is bounded in advance by an EVM window opened with a hybrid ML-DSA-87 signature, which for Ada and the officers admits transactions to OnceRegistry only, for a limited number of transactions, blocks and value. The explorer shows this as "Post-quantum authorized window".
+- So an attacker who could forge secp256k1 signatures could not act outside such a window, or send to any contract but OnceRegistry, but could act within an open window until it expires or is used up.
+
 ## Not provided
 
 - **Threshold decryption.** Once uses key splitting, not threshold decryption. The approved officer rebuilds the whole key on her device. From then on she could reopen the document, keep the key or pass it on.
