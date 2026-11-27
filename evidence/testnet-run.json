@@ -1,0 +1,67 @@
+{
+  "network": "qorechain-diana",
+  "registry": "0x7fCC5E7bea3aE992239F290468cD3D1B37756788",
+  "platformId": 0,
+  "startedAt": "2026-11-27T20:18:22.717Z",
+  "steps": [
+    {
+      "step": "ada opens a window scoped to OnceRegistry",
+      "tx": "EF0721C46F41A19263733B8F9039E2F902447DE4689436F448F42C0C07DC1E64",
+      "link": "https://explore.qore.network/tx/EF0721C46F41A19263733B8F9039E2F902447DE4689436F448F42C0C07DC1E64"
+    },
+    {
+      "step": "amara opens a window scoped to OnceRegistry",
+      "tx": "19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E",
+      "link": "https://explore.qore.network/tx/19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E"
+    },
+    {
+      "step": "bayo opens a window scoped to OnceRegistry",
+      "tx": "1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058",
+      "link": "https://explore.qore.network/tx/1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058"
+    },
+    {
+      "step": "Ada grants consent",
+      "tx": "0x42226b96e61df98b0675e457ebeb701654197ca4cae912ba7c4640fecdfa5a95",
+      "link": "https://explore.qore.network/tx/0x42226b96e61df98b0675e457ebeb701654197ca4cae912ba7c4640fecdfa5a95",
+      "consentId": 0,
+      "parcelHash": "0x4fe8d85a7a2d0cedea9e8bea234677a622a2e725d2ddd49ac4d514cbc8c36d5c"
+    },
+    {
+      "step": "Amara requests access alone",
+      "tx": "0xf032f0cfe62088ffce1ed86e287f0ec434df0c1086c5e59eab794daa630bfaa8",
+      "link": "https://explore.qore.network/tx/0xf032f0cfe62088ffce1ed86e287f0ec434df0c1086c5e59eab794daa630bfaa8",
+      "requestId": 0
+    },
+    {
+      "step": "Amara tries to approve her own request",
+      "tx": null,
+      "link": null,
+      "refusedWith": "SelfApproval"
+    },
+    {
+      "step": "Amara requests access for a review",
+      "tx": "0xcfe2c39d50999ddfe24eb65e67bc6b4e58ef14b797b51fc7d1cbc490dfb7f008",
+      "link": "https://explore.qore.network/tx/0xcfe2c39d50999ddfe24eb65e67bc6b4e58ef14b797b51fc7d1cbc490dfb7f008",
+      "requestId": 1
+    },
+    {
+      "step": "Bayo approves with the grant fingerprint",
+      "tx": "0xe370bbbcf26419483e0a7fe199b389e989ef4f557fd593eab076a447319ebed3",
+      "link": "https://explore.qore.network/tx/0xe370bbbcf26419483e0a7fe199b389e989ef4f557fd593eab076a447319ebed3",
+      "requestId": 1,
+      "grantHash": "0x3e0e9af9c6cf72662ef9e54e713eb7c672a51a4663098c753ec08d47415dfcda"
+    },
+    {
+      "step": "Ada revokes consent",
+      "tx": "0xb3335b7d942a807b56156f81561b14d0c26c324b790b3fa83275537e1e2af1e0",
+      "link": "https://explore.qore.network/tx/0xb3335b7d942a807b56156f81561b14d0c26c324b790b3fa83275537e1e2af1e0"
+    },
+    {
+      "step": "Bayo requests after revocation",
+      "tx": null,
+      "link": null,
+      "refusedWith": "ConsentInactive"
+    }
+  ],
+  "finishedAt": "2026-11-27T20:19:43.217Z"
+}
