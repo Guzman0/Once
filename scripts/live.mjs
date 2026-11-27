@@ -123,10 +123,12 @@ const commands = {
     const keys = [];
     for (const o of officers) keys.push({ mlkemPublicKey: await registeredKemKey(o.qor) });
     const passport = { name: "passport.jpg", type: "image/jpeg", bytes: new TextEncoder().encode("PASSPORT A1234567 | Ada Example | born 1990-01-01 (demo data)") };
-    const { parcel, parcelHash } = await createParcel({ chainId: CHAIN_ID, platformId: d.platformId, officers: keys, document: passport });
+    // The chain's key registry publishes ML-KEM-1024 keys only (no X25519), so this
+    // parcel is sealed in QoreSeal's "mlkem" mode, chosen explicitly and recorded in it.
+    const { parcel, parcelHash } = await createParcel({ chainId: CHAIN_ID, platformId: d.platformId, officers: keys, document: passport, mode: "mlkem" });
     fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
     fs.writeFileSync(path.join(EVIDENCE_DIR, "sample-parcel.json"), JSON.stringify(parcel, null, 2) + "\n");
-    ok(`sealed: key split 2-of-3, one share per officer; parcel fingerprint ${short(parcelHash)} (evidence/sample-parcel.json)`);
+    ok(`sealed (ML-KEM-1024, mlkem mode): key split 2-of-3, one share per officer; parcel fingerprint ${short(parcelHash)} (evidence/sample-parcel.json)`);
 
     console.log(c.b("\n2. Ada grants consent on chain: Example Exchange, \"account opening\", 90 days"));
     const ada$ = registryAs(ada, d.registry);
@@ -162,8 +164,11 @@ const commands = {
     h = await send(ben$, "approveAccess", [reqId, grantHash]);
     ok(`Ben re-seals his share to Sarah for this request only; grant fingerprint ${short(grantHash)} recorded`, h);
     record("Ben approves with the grant fingerprint", h, { requestId: Number(reqId), grantHash });
-    const onChain = await registryAs(null, d.registry).getRequest(reqId);
-    const doc = await openWithGrant({ parcel, requestId: reqId, officer: 0, keys: sarah.sealKeys, grant, from: 1, expectedGrantHash: onChain.grantHash });
+    // Before opening, Sarah's software checks the request as the registry records it:
+    // approved, made by her, decided by Ben, for this parcel, consent still active.
+    const view$ = registryAs(null, d.registry);
+    const approval = { request: await view$.getRequest(reqId), consent: await view$.getConsent(consentId), consentActive: await view$.isActive(consentId) };
+    const doc = await openWithGrant({ parcel, requestId: reqId, officer: 0, keys: sarah.sealKeys, grant, from: 1, approval });
     ok(`Sarah opens ${doc.name}: ${c.g(`"${new TextDecoder().decode(doc.bytes)}"`)}`);
 
     console.log(c.b("\n5. Ada sees who asked, and who approved"));

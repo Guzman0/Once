@@ -22,9 +22,9 @@ ID documents never expire in an attacker's hands. A passport number and a face s
 ## What Once does
 
 1. **Seal once.** The user encrypts their ID document on their own device with a fresh key. Nothing readable leaves the device.
-2. **No single officer can decrypt it.** The document key is split 2-of-3 with Shamir secret sharing, and each share is sealed with QoreSeal to one of the platform's three compliance officers: ML-KEM-1024 to the key the officer registered on chain (plus X25519 when a recipient card provides one). One share reveals nothing about the key.
+2. **No single officer can decrypt it.** The document key is split 2-of-3 with Shamir secret sharing, and each share is sealed with QoreSeal to one of the platform's three compliance officers, each with a different key. The sealing mode is explicit and recorded in the parcel: hybrid (ML-KEM-1024 + X25519) by default, or ML-KEM-1024 alone when sealing to keys read from the chain's registry, which publishes ML-KEM-1024 keys only. One share reveals nothing about the key.
 3. **Share by consent.** The user records consent on QoreChain: which platform, for what purpose, until when, and the fingerprint of the exact parcel they handed over.
-4. **Two officers to open, through the registry.** One officer requests access with a reason. A different officer approves by re-sealing their share to the requester for that one request, and records the fingerprint of that grant on chain. The requester's software checks the grant against that fingerprint, rebuilds the key from two shares and opens the document. Officers who collude can skip this step; see the [security model](#security-model).
+4. **Two officers to open, through the registry.** One officer requests access with a reason. A different officer approves by re-sealing their share to the requester for that one request, and records the fingerprint of that grant on chain. Before opening, the requester's software checks the registry's record: approved, her request, decided by the officer whose grant she holds, consent active, grant matching the recorded fingerprint. Then it rebuilds the key from two shares and opens the document. Officers who collude can skip this step; see the [security model](#security-model).
 5. **The user sees every request and can end access.** Every request, approval and denial made through the registry is public. After revocation or the end date, the contract refuses new requests and approvals. Ending access cannot take back a document that was already opened.
 
 ## Try it (offline)
@@ -34,7 +34,7 @@ Requires Node.js 20 or newer.
 ```sh
 npm install
 npm run demo   # the whole story: sealing, consent, a bribed agent refused, a 2-officer review, revocation
-npm test       # 22 tests: cryptography and contract
+npm test       # 31 tests: cryptography and contract
 ```
 
 The demo uses the real cryptography and the real contract, on an in-memory EVM.
@@ -72,25 +72,12 @@ What happens on chain:
 
 ## Security model
 
-**Enforced by cryptography**
+The full model, with the threat model and contract notes, is in [SECURITY.md](SECURITY.md). In short:
 
-- The document is encrypted on the user's device (AES-256-GCM under a fresh key). The platform stores ciphertext only.
-- The key is split 2-of-3 with Shamir secret sharing, and each share is sealed with ML-KEM-1024 to one officer. A single officer, or anyone who bribes or hacks one, cannot rebuild the key.
-- Every share and grant is bound (AAD) to the chain, platform, document, officer and request, so it cannot be replayed into another document or request.
-
-**Enforced by the registry, for officers who use it**
-
-- Consent per platform and document, with a purpose and an end date; revocation; one officer requests and a different officer approves; nothing after revocation or the end date.
-- This is a procedural control, not a cryptographic one. Two officers who collude can exchange shares outside Once and never touch the registry. What the registry gives the user is a public record of every access that goes through it, and a contract that refuses the ones it should.
-
-**Not provided**
-
-- **Threshold decryption.** Once is not a threshold-decryption scheme. The approved officer rebuilds the whole key on her device; from then on she could reopen the document or keep the key.
-- **Proof of opening.** The chain records approvals (and the fingerprint of the share handed over), not who opened a document.
-- **Taking back an opened document.** Revocation and expiry stop new access only.
-- **Hidden metadata.** Consents and requests are public: who, which platform, when. Documents and their contents never touch the chain.
-
-**Scope of the demos.** The web page generates the officers' keys in the browser and runs the registry's rules locally. The testnet run used keys registered on chain and the deployed contract. QoreSeal is pending external review before 1.0, as its authors note.
+- **Enforced by cryptography:** client-side encryption; no single officer can decrypt (Shamir 2-of-3, each share sealed to a different officer key); no replay across documents, requests or officers; no silent downgrade from hybrid sealing.
+- **Enforced by the registry, for officers who use it:** consent per platform and document with an end date, revocation, and approval by a second officer. This is procedural: two officers who collude can exchange shares outside Once and leave no record.
+- **Not provided:** threshold decryption (the approved officer rebuilds the whole key on her device), proof of opening, taking back an opened document, hidden metadata.
+- **Scope of the demos:** the testnet run used keys registered on chain (ML-KEM-1024 mode) and the deployed contract. The web page seals in hybrid mode but generates the officers' keys in the browser and runs the registry's rules locally.
 
 ## Status
 
@@ -98,7 +85,8 @@ What happens on chain:
 - [x] Consent registry contract
 - [x] Two-officer access flow (request plus approval by a different officer), recorded on chain
 - [x] Attack demo: a single officer cannot open a file
-- [x] Tests (22) and offline demo
+- [x] Tests (31) and offline demo
+- [x] Hardening from an external review: explicit sealing mode, distinct officer keys, duplicate-share and approval checks before opening
 - [x] Testnet scripts: key registration, scoped windows, deployment, live run
 - [x] Live run on QoreChain testnet (`qorechain-diana`) with transaction evidence
 - [x] Web app: Ada's side, the compliance desk and her access record (`web/`, built to `docs/` and hosted on Netlify; run locally with `npm run web`)

@@ -218,7 +218,7 @@ async function seal() {
   $("fact-who").textContent = `${exchange.officers.join(", ")} (${exchange.name})`;
   $("seal-facts").hidden = false;
   $("btn-seal").textContent = "Sealed";
-  log("Ada's app", "Ada", `Encrypted ${state.doc.name} for ${exchange.name}; key split 2-of-3, one share sealed to each officer (ML-KEM-1024)`, "Sealed", true);
+  log("Ada's app", "Ada", `Encrypted ${state.doc.name} for ${exchange.name}; key split 2-of-3, one share sealed to each officer (QoreSeal hybrid: ML-KEM-1024 + X25519)`, "Sealed", true);
   render();
 }
 
@@ -301,9 +301,10 @@ function approve() {
 
 async function openDoc() {
   const rid = state.requestId;
+  // Sarah's app checks the registry's record first: approved, by Ben, for her, consent active.
+  const approval = { request: reg.requests[rid], consent: reg.consents[state.consentId], consentActive: reg.isActive(state.consentId) };
   const doc = await openWithGrant({
-    parcel: state.parcel, requestId: rid, officer: 0, keys: DESK.keys[0], grant: state.grant, from: 1,
-    expectedGrantHash: reg.requests[rid].grantHash,
+    parcel: state.parcel, requestId: rid, officer: 0, keys: DESK.keys[0], grant: state.grant, from: 1, approval,
   });
   $("opened-img").src = URL.createObjectURL(new Blob([doc.bytes], { type: doc.type }));
   $("opened").hidden = false;

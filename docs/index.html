@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;800&display=swap" rel="stylesheet" />
-  <script type="module" crossorigin src="./assets/index-BG6NeSi4.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BlIZ0SB5.css">
+  <script type="module" crossorigin src="./assets/index-uHbPcuiF.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-M0EZ736Z.css">
 </head>
 <body>
   <header class="masthead">
@@ -135,7 +135,8 @@
         <h3>Enforced by cryptography</h3>
         <ul>
           <li>The document is encrypted on Ada's device. The exchange stores ciphertext only.</li>
-          <li>The key is split 2-of-3 with Shamir secret sharing, and each share is sealed with ML-KEM-1024 to one officer. One officer's share cannot rebuild the key.</li>
+          <li>The key is split 2-of-3 with Shamir secret sharing, and each share is sealed to a different officer's key. One officer's share cannot rebuild the key.</li>
+          <li>On this page shares are sealed in QoreSeal's hybrid mode (ML-KEM-1024 + X25519). The testnet run sealed to the ML-KEM-1024 keys in the chain's registry alone, chosen explicitly. Nothing falls back silently.</li>
           <li>Every share and approval is bound to one document and one request, so it cannot be replayed elsewhere.</li>
         </ul>
       </div>
@@ -153,6 +154,7 @@
           <li>Proof of opening. The chain records approvals, not who opened a document.</li>
           <li>Taking back a document that was already opened.</li>
         </ul>
+        <p class="more"><a href="https://github.com/Guzman0/once/blob/main/SECURITY.md">Full security and threat model</a></p>
       </div>
     </div>
   </section>

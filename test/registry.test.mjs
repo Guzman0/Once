@@ -148,3 +148,19 @@ test("an approval must come within a day of the request", async () => {
   await warp(DAY + 1);
   await reverts(o1, "approveAccess", [rid, H(1)], "RequestExpired");
 });
+
+test("an officer cannot decide their own request either way", async () => {
+  const cid = await freshConsent();
+  const rid = await freshRequest(cid, o0);
+  // The deployed contract names this SelfApproval for both approve and deny.
+  await reverts(o0, "denyAccess", [rid], "SelfApproval");
+});
+
+test("a decided request cannot be decided again, so an approval cannot be overwritten", async () => {
+  const cid = await freshConsent();
+  const rid = await freshRequest(cid, o0);
+  await (await as(o1).approveAccess(rid, H(0x77))).wait();
+  await reverts(o2, "approveAccess", [rid, H(0x88)], "AlreadyDecided");
+  await reverts(o2, "denyAccess", [rid], "AlreadyDecided");
+  assert.equal((await registry.getRequest(rid)).grantHash, H(0x77));
+});

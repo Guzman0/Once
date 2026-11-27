@@ -8,13 +8,13 @@ Explorer links open on `explore.qore.network`; switch the explorer to **Testnet*
 
 1. Read the problem: [README](README.md#the-problem). Bribed insiders, not hackers, leaked customers' passport scans at a major exchange in 2025.
 2. Watch the bribed agent fail, on chain: [`evidence/testnet-run.json`](evidence/testnet-run.json), steps 5 and 6 below.
-3. Try it in your browser at [once-kyc.netlify.app](https://once-kyc.netlify.app/), or run it yourself, offline, in under a minute: `npm install && npm run demo`, then `npm test` (22 tests).
+3. Try it in your browser at [once-kyc.netlify.app](https://once-kyc.netlify.app/), or run it yourself, offline, in under a minute: `npm install && npm run demo`, then `npm test` (31 tests).
 
 ## Track requirements, with evidence
 
 | Requirement | How Once meets it | Evidence |
 |---|---|---|
-| **ML-KEM-1024 encryption** | Each of the three key shares of a document is sealed with QoreSeal to one officer's ML-KEM-1024 key. Approvals re-seal a share to the requesting officer the same way. | [`lib/once.mjs`](lib/once.mjs) (`createParcel`, `grantShare`); a real sealed parcel from the live run: [`evidence/sample-parcel.json`](evidence/sample-parcel.json) |
+| **ML-KEM-1024 encryption** | Each of the three key shares of a document is sealed with QoreSeal to one officer's ML-KEM-1024 key. Approvals re-seal a share to the requesting officer the same way. The mode is explicit and recorded in the parcel: the testnet run uses ML-KEM-1024 alone, because the chain's registry publishes ML-KEM-1024 keys only; the web app uses hybrid (ML-KEM-1024 + X25519). Nothing downgrades silently. | [`lib/once.mjs`](lib/once.mjs) (`createParcel`, `grantShare`); a real sealed parcel from the live run: [`evidence/sample-parcel.json`](evidence/sample-parcel.json) |
 | **Registered recipient keys** | The three officers publish their ML-KEM-1024 keys in QoreChain's key registry. Ada reads the keys from the chain (`fetchKemKey`) and seals to them; she never receives a key from the officers directly. | Registrations: [Sarah](https://explore.qore.network/tx/CB9B52927D0AE6845F78987F51220BCA088EE917D4984733861081D58C7C17FB), [Ben](https://explore.qore.network/tx/62CE253387A62DD930E3F6298C33BA470187B3913ECBAF80C2C63982F9A64E0A), [Tom](https://explore.qore.network/tx/75B83507DAC6FE70AF67DC91EEAAB6B6D22DC80DE9FAECF6C86AE15853C86BFF); code: [`lib/chain.mjs`](lib/chain.mjs) (`registerKemKey`, `registeredKemKey`) |
 | **ML-DSA key binding** | Every account first registers its ML-DSA-87 key with a proof of possession. Each officer's ML-KEM-1024 key is then published by a hybrid-signed transaction (secp256k1 + ML-DSA-87), so the encryption key is bound to the account's post-quantum signing key by the chain itself. | ML-DSA-87 registrations: [Ada](https://explore.qore.network/tx/44E59614468703F4353147A92E1F9799A745C692BE49D58E92846CDAC3FCFDB9), [Sarah](https://explore.qore.network/tx/4EEEFDD505A2A91001C2CE2C77D3DF4FDAC1CEBD0890C0F35BCACEF21E711F63), [Ben](https://explore.qore.network/tx/5AA79D8F0B53E67C8549F23BF3E9555CF9D90B6250DA757FE3011AED6ACEC082), [Tom](https://explore.qore.network/tx/E462D3C44158ED05C21F20991A461592C647B10F5FC845A1EE5E25F40CC35BBD); all in [`evidence/testnet-setup.json`](evidence/testnet-setup.json) |
 | **Client-side encryption and decryption** | The document is encrypted on the user's device (AES-256-GCM under a fresh key, split 2-of-3); officers open their shares and the document on their own devices. Only fingerprints go on chain. The parcel holds no readable personal data, which a test checks. | [`lib/once.mjs`](lib/once.mjs); test "the parcel holds no readable personal data" in [`test/once.test.mjs`](test/once.test.mjs) |
@@ -45,10 +45,11 @@ Machine-readable: [`evidence/testnet-deployment.json`](evidence/testnet-deployme
 
 ## Honest limits
 
-See the full [security model](README.md#security-model).
+See the full [security model and threat model](SECURITY.md).
 
 - One officer alone cannot decrypt: that is enforced by cryptography. The two-officer approval, consent and revocation are enforced by the contract for officers who use it; two officers who collude can exchange shares outside Once and leave no record.
 - Once is not threshold decryption. The approved officer rebuilds the key on her device and could keep it or the document. Ending access stops new access only.
 - The chain records approvals, not openings.
+- Anyone can register a platform on this demo contract; a real deployment needs verified platform identities.
 - Who granted consent to which platform, and when, is public metadata. Documents and their contents never touch the chain.
 - The demo uses five generated testnet accounts, and its "passport" is demo text.

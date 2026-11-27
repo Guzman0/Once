@@ -20,8 +20,9 @@ Once was built by Guzman with Claude (Anthropic) as an AI assistant, in conversa
 
 ## How the AI's work was checked
 
-- **Tests, not trust.** 22 automated tests (`npm test`) cover the cryptography and the contract, including the attacks Once is meant to stop: one officer alone, an outsider, self-approval, replayed and swapped grants, tampered parcels, revoked and expired consent.
+- **Tests, not trust.** 31 automated tests (`npm test`) cover the cryptography and the contract, including the attacks Once is meant to stop: one officer alone, an outsider, self-approval, replayed and swapped grants, tampered parcels, revoked and expired consent.
 - **A test caught a real bug before the live run.** Sealing to keys read from the chain's registry (ML-KEM-1024 only, no X25519 key) failed in QoreSeal's default hybrid mode; a test written for that case found it, and the code now picks the right mode.
+- **An external review was acted on.** A checklist review of the code flagged a silent fallback from hybrid to ML-KEM-only sealing, a missing check that the three officers' keys differ, and opening without checking the registry's record of who approved. All three were fixed with tests, and the claims in the docs were tightened ([SECURITY.md](SECURITY.md)).
 - **The live run is the final check.** Every step ran on QoreChain testnet; the transactions are linked in [JUDGES.md](JUDGES.md) and saved in [`evidence/`](evidence).
 
 ## Tools

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateSealKeys } from "@qorechain/qoreseal";
 import {
-  createParcel, parcelHash, openOwnShare, grantShare, openWithGrant, decryptWithShares, fromB64, toB64,
+  createParcel, parcelHash, openOwnShare, grantShare, openWithGrant, decryptWithShares, checkApproval, fromB64, toB64,
 } from "../lib/once.mjs";
 
 const chainId = "qorechain-diana";
@@ -96,8 +96,71 @@ test("the parcel holds no readable personal data", async () => {
 
 test("works with officers known only by their on-chain ML-KEM-1024 key", async () => {
   const onChain = officers.map((k) => ({ mlkemPublicKey: k.mlkemPublicKey }));
-  const { parcel } = await createParcel({ chainId, platformId: 0, officers: onChain, document: passport });
+  const { parcel } = await createParcel({ chainId, platformId: 0, officers: onChain, document: passport, mode: "mlkem" });
+  assert.equal(parcel.mode, "mlkem");
   const { grant } = grantShare({ parcel, requestId: 3, from: 2, fromKeys: officers[2], to: 1, toRecipient: onChain[1] });
   const doc = await openWithGrant({ parcel, requestId: 3, officer: 1, keys: officers[1], grant, from: 2 });
   assert.deepEqual(doc.bytes, passport.bytes);
+});
+
+// ---------- hardening ----------
+
+const mlkemOnly = (k) => ({ mlkemPublicKey: k.mlkemPublicKey });
+
+test("hybrid is the default and never falls back silently", async () => {
+  const { parcel } = await newParcel();
+  assert.equal(parcel.mode, "hybrid");
+  await assert.rejects(
+    createParcel({ chainId, platformId: 0, officers: officers.map(mlkemOnly), document: passport }),
+    /hybrid sealing needs every recipient's X25519 key/,
+  );
+});
+
+test("an ML-KEM-only parcel cannot be granted to someone without asking for it", async () => {
+  const { parcel } = await newParcel(); // hybrid
+  assert.throws(() => grantShare({ parcel, requestId: 1, from: 1, fromKeys: officers[1], to: 0, toRecipient: mlkemOnly(officers[0]) }), /X25519/);
+});
+
+test("an envelope sealed in another mode than the parcel says is refused", async () => {
+  const { parcel } = await newParcel(); // hybrid envelopes
+  const relabelled = { ...parcel, mode: "mlkem" };
+  assert.throws(() => openOwnShare({ parcel: relabelled, officer: 0, keys: officers[0] }), /sealed in hybrid mode, but this parcel uses mlkem/);
+  assert.notEqual(parcelHash(relabelled), parcelHash(parcel));
+});
+
+test("three officers must have three different keys", async () => {
+  const twice = [officers[0], officers[0], officers[2]];
+  await assert.rejects(createParcel({ chainId, platformId: 0, officers: twice, document: passport }), /same ML-KEM-1024 key/);
+  const sameMlkem = [mlkemOnly(officers[1]), mlkemOnly(officers[1]), mlkemOnly(officers[2])];
+  await assert.rejects(createParcel({ chainId, platformId: 0, officers: sameMlkem, document: passport, mode: "mlkem" }), /same ML-KEM-1024 key/);
+});
+
+test("the same share given twice does not count as two", async () => {
+  const { parcel } = await newParcel();
+  const share = openOwnShare({ parcel, officer: 0, keys: officers[0] });
+  await assert.rejects(decryptWithShares({ parcel, shares: [share, share.slice()] }), /same share was given twice/);
+});
+
+test("the document must be bytes", async () => {
+  await assert.rejects(createParcel({ chainId, platformId: 0, officers, document: { name: "x", type: "text/plain", bytes: "not bytes" } }), /non-empty Uint8Array/);
+  await assert.rejects(createParcel({ chainId, platformId: 0, officers, document: { name: "x", type: "text/plain", bytes: new Uint8Array() } }), /non-empty Uint8Array/);
+});
+
+test("opening checks the registry's record of the request first", async () => {
+  const { parcel, parcelHash: ph } = await newParcel();
+  const { grant, grantHash } = grantShare({ parcel, requestId: 5, from: 1, fromKeys: officers[1], to: 0, toRecipient: officers[0] });
+  const good = { request: { status: 2n, requesterIndex: 0n, deciderIndex: 1n, grantHash }, consent: { parcelHash: ph }, consentActive: true };
+  const args = { parcel, requestId: 5, officer: 0, keys: officers[0], grant, from: 1 };
+  const doc = await openWithGrant({ ...args, approval: good });
+  assert.deepEqual(doc.bytes, passport.bytes);
+  const bad = [
+    [{ ...good, request: { ...good.request, status: 1n } }, /pending, not approved/],
+    [{ ...good, consentActive: false }, /revoked or has ended/],
+    [{ ...good, request: { ...good.request, requesterIndex: 2n } }, /made by another officer/],
+    [{ ...good, request: { ...good.request, deciderIndex: 2n } }, /approved by another officer/],
+    [{ ...good, consent: { parcelHash: "0x" + "00".repeat(32) } }, /another parcel/],
+    [{ ...good, request: { ...good.request, grantHash: "0x" + "00".repeat(32) } }, /not the one approved/],
+  ];
+  for (const [approval, err] of bad) await assert.rejects(openWithGrant({ ...args, approval }), err);
+  assert.doesNotThrow(() => checkApproval({ ...good, parcel, officer: 0, from: 1, grant }));
 });

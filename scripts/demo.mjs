@@ -73,7 +73,9 @@ console.log(`   request #${requestId} by Sarah: "large withdrawal review" (logge
 const { grant, grantHash } = grantShare({ parcel, requestId, from: 1, fromKeys: officers[1].keys, to: 0, toRecipient: officers[0].keys });
 await (await as(ben).approveAccess(requestId, grantHash)).wait();
 console.log(`   Ben re-seals his share to Sarah for this request only, and records its fingerprint ${short(grantHash)}`);
-const doc = await openWithGrant({ parcel, requestId, officer: 0, keys: officers[0].keys, grant, from: 1, expectedGrantHash: (await registry.getRequest(requestId)).grantHash });
+// Before opening, check the request as the registry records it: approved, by Ben, for Sarah, consent active.
+const approval = { request: await registry.getRequest(requestId), consent: await registry.getConsent(consentId), consentActive: await registry.isActive(consentId) };
+const doc = await openWithGrant({ parcel, requestId, officer: 0, keys: officers[0].keys, grant, from: 1, approval });
 console.log(`   Sarah opens ${doc.name}: ${c.g(`"${new TextDecoder().decode(doc.bytes)}"`)}`);
 
 step(6, "Ada sees exactly who opened her passport");

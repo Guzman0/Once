@@ -240,6 +240,7 @@ td.by { color: var(--ink-soft); white-space: nowrap; }
 .model-cols > div:last-child { border-top-color: var(--seal); }
 .model ul { margin: 0; padding-left: 1.1rem; }
 .model li { margin-bottom: 0.45rem; max-width: 45ch; }
+.model .more { margin: 0.75rem 0 0; }
 
 .live-steps { margin: 0; padding-left: 1.4rem; max-width: 70ch; }
 .live-steps li { margin-bottom: 0.45rem; }
