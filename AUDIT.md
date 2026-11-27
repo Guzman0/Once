@@ -85,6 +85,8 @@ This is a self-review, not an independent security audit. Neither Once nor QoreS
 | Secrets in history | Verified | All 17+ commits scanned: no recovery phrases, keys, `.env` or `.once/` ever committed |
 | `.gitignore` | Verified | `node_modules/`, `.env`, `.once/` |
 | Dependencies pinned | Verified | Exact versions in `package.json`, plus `package-lock.json` |
+| `npm audit` | Verified | `npm audit --omit=dev`: 0 vulnerabilities in what Once ships or runs on testnet. The 9 reported in a full install (1 critical, 6 high) are all inside dev-only test tools: ganache (the in-memory EVM for contract tests, no longer maintained upstream; via `elliptic`, `secp256k1`, `ws`, `lodash`, `bn.js`) and solc-js (via `tmp`). They run only locally in tests, on throwaway keys, and are not in the web app bundle. `npm audit fix --force` is not used, because it would downgrade or break those tools |
+| Blocked install scripts (`bufferutil`, `utf-8-validate`) | Verified | Optional native speed-ups for ganache's websocket library; it falls back to plain JavaScript |
 | Fresh clone works | Verified | `npm ci`, `npm test`, `npm run demo` from a clean clone |
 | Licence, README, AI disclosure | Verified | MIT; README; AI_USAGE.md |
 | Repository description and topics | Open | Set on GitHub (owner) |
