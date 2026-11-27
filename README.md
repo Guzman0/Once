@@ -4,7 +4,7 @@
 
 Built for Build Before Q-Day, the QoreChain Developer Fest (Encrypted Apps).
 
-> Work in progress. The cryptography, the contract and an offline end-to-end demo are done and tested. Testnet deployment and the web app are next.
+> Work in progress. The cryptography, the contract, an offline demo and the testnet scripts are done. The live testnet run and the web app are next.
 
 ## The problem
 
@@ -27,10 +27,31 @@ Requires Node.js 20 or newer.
 ```sh
 npm install
 npm run demo   # the whole story: sealing, consent, a bribed agent refused, a 2-officer review, revocation
-npm test       # 21 tests: cryptography and contract
+npm test       # 22 tests: cryptography and contract
 ```
 
 The demo uses the real cryptography and the real contract, on an in-memory EVM.
+
+## Run it live (QoreChain testnet, `qorechain-diana`)
+
+Five demo accounts play the parts: the exchange admin, Ada (the user) and three compliance officers. They are created fresh, for testnet only, and kept in `.once/` (never committed).
+
+```sh
+npm install
+npm run live -- setup     # creates the demo accounts and prints the admin's qor1 address
+#   paste that address into https://dashboard.qorechain.io/faucet (100 test QOR)
+npm run live -- prepare   # funds the others; registers ML-DSA-87 keys; officers publish ML-KEM-1024 keys; opens the admin's EVM window
+npm run live -- deploy    # deploys OnceRegistry and registers the exchange's three officers
+npm run live -- demo      # the whole story on chain, with explorer links
+npm run live -- status    # balances, keys and windows at any time
+```
+
+What happens on chain:
+
+- Every native transaction is hybrid-signed (secp256k1 + ML-DSA-87), except each account's one-time ML-DSA-87 key registration, which carries a proof of possession.
+- Each officer publishes an ML-KEM-1024 key in QoreChain's key registry. Ada reads those keys from the chain and seals to them; she never takes a key from the officers directly.
+- Ada's and the officers' EVM windows are scoped to the OnceRegistry address, so their accounts cannot send EVM transactions anywhere else.
+- The transactions are saved to `evidence/testnet-run.json` and `evidence/testnet-deployment.json`, and a sample sealed parcel to `evidence/sample-parcel.json`.
 
 ## How it is built
 
@@ -39,7 +60,8 @@ The demo uses the real cryptography and the real contract, on an in-memory EVM.
 | Cryptography | [`lib/once.mjs`](lib/once.mjs) | AES-256-GCM document encryption, 2-of-3 Shamir split of the key, each share sealed with QoreSeal to one officer, grants re-sealed to the requester. Every ciphertext is bound (AAD) to the chain, platform, document, officer and request, so nothing can be replayed elsewhere. |
 | Contract | [`contracts/OnceRegistry.sol`](contracts/OnceRegistry.sol) | Platforms and their three officers, consent with purpose and expiry, revocation, two-officer access with the grant fingerprint, and read functions for the user's dashboard. |
 | Tests | [`test/`](test) | The bribed agent alone, an outsider, replayed grants, tampered parcels, self-approval, revoked and expired consent, late approvals. |
-| Demo | [`scripts/demo.mjs`](scripts/demo.mjs) | The full flow, end to end. |
+| Demo | [`scripts/demo.mjs`](scripts/demo.mjs) | The full flow, end to end, offline. |
+| Testnet | [`lib/chain.mjs`](lib/chain.mjs), [`scripts/live.mjs`](scripts/live.mjs) | Accounts, hybrid-signed native transactions, key registration (ML-DSA-87 and ML-KEM-1024), scoped EVM windows, deployment and the live run. |
 
 ## Security notes
 
@@ -54,15 +76,16 @@ The demo uses the real cryptography and the real contract, on an in-memory EVM.
 - [x] Consent registry contract
 - [x] 2-of-3 access flow with on-chain log
 - [x] Attack demo: a single officer cannot open a file
-- [x] Tests (21) and offline demo
-- [ ] Deploy to QoreChain testnet (`qorechain-diana`)
-- [ ] Officers' keys from the on-chain KEM registry with recipient cards
+- [x] Tests (22) and offline demo
+- [x] Testnet scripts: key registration, scoped windows, deployment, live run
+- [ ] Live run on QoreChain testnet (`qorechain-diana`) with transaction evidence
 - [ ] Web app: user dashboard and officer console
 - [ ] Demo video
 
 ## Credits
 
 - [QoreSeal](https://github.com/qorechain/qoreseal) (`@qorechain/qoreseal`, Apache-2.0) for ML-KEM-1024 sealing.
+- The QoreChain SDK and EVM helpers (`@qorechain/sdk`, `@qorechain/evm`) for hybrid signing, key registration and EVM windows.
 - [shamir-secret-sharing](https://github.com/privy-io/shamir-secret-sharing) (Apache-2.0) for the 2-of-3 split.
 - [@noble/ciphers](https://github.com/paulmillr/noble-ciphers) and [@noble/hashes](https://github.com/paulmillr/noble-hashes) (MIT) for AES-256-GCM and SHA-256.
 - QoreChain's [Build Before Q-Day workshops](https://github.com/qorechain/build-before-qday) for the patterns this builds on.

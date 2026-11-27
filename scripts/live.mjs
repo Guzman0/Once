@@ -1,0 +1,196 @@
+// Once, live on QoreChain testnet (qorechain-diana).
+//
+//   npm run live -- setup     create five TESTNET-ONLY demo accounts (once) and show where to send faucet QOR
+//   npm run live -- status    balances, keys and windows of every demo account
+//   npm run live -- prepare   fund the accounts, register ML-DSA-87 and ML-KEM-1024 keys, open EVM windows
+//   npm run live -- deploy    deploy OnceRegistry and register the exchange's three officers
+//   npm run live -- demo      the whole story on chain, with explorer links; writes evidence/testnet-run.json
+//
+// The demo accounts' recovery phrases are kept in .once/ (never committed).
+
+import fs from "node:fs";
+import path from "node:path";
+import {
+  CHAIN_ID, EVIDENCE_DIR, ROLES, balance, createAccounts, deployRegistry, ensureWindow, kemRegistered, link,
+  loadAccounts, loadDeployment, openWindow, pqcRegistered, registerKemKey, registerPqcKey, registeredKemKey,
+  registryAs, saveDeployment, send, sendQor, short, windowStatus, wouldRevert,
+} from "../lib/chain.mjs";
+import { createParcel, grantShare, openOwnShare, openWithGrant, decryptWithShares } from "../lib/once.mjs";
+
+const c = { b: (s) => `\x1b[1m${s}\x1b[0m`, g: (s) => `\x1b[32m${s}\x1b[0m`, r: (s) => `\x1b[31m${s}\x1b[0m`, d: (s) => `\x1b[2m${s}\x1b[0m`, y: (s) => `\x1b[33m${s}\x1b[0m` };
+const ok = (label, hash) => console.log(`   ${c.g("✓")} ${label}${hash ? `  ${c.d(link(hash))}` : ""}`);
+const FUND_QOR = Number(process.env.ONCE_FUND_QOR ?? 12);
+
+const commands = {
+  async setup() {
+    const created = createAccounts();
+    const a = await loadAccounts();
+    console.log(created ? c.g("Created five demo accounts (testnet only).") : "Demo accounts already exist.");
+    console.log(c.d("Their recovery phrases are in .once/testnet-accounts.json. Never put real funds on them.\n"));
+    for (const r of ROLES) console.log(`   ${r.name.padEnd(18)} ${a[r.key].qor}  ${c.d(a[r.key].evm)}`);
+    console.log(`\nNext: paste the ${c.b("Exchange admin")} address into the faucet (https://dashboard.qorechain.io/faucet),`);
+    console.log(`then run  ${c.b("npm run live -- prepare")}. The admin pays for everyone else.`);
+    console.log(`\n${c.b(a.admin.qor)}`);
+  },
+
+  async status() {
+    const a = await loadAccounts();
+    const d = loadDeployment();
+    console.log(c.b(`Once on ${CHAIN_ID}`) + (d ? `  registry ${d.registry}` : "  (not deployed yet)"));
+    for (const r of ROLES) {
+      const who = a[r.key];
+      const [bal, pqc, kem, w] = await Promise.all([balance(who.qor), pqcRegistered(who), kemRegistered(who), windowStatus(who)]);
+      const win = w.found && w.live ? `window ${w.remainingTxs} txs / ${w.remainingBlocks} blocks${w.allowedTargets?.length ? " (scoped)" : ""}` : "no live window";
+      console.log(`   ${r.name.padEnd(18)} ${who.qor}  ${bal.toFixed(2).padStart(7)} QOR  ML-DSA-87 ${pqc ? "yes" : "no "}  ML-KEM-1024 ${kem ? "yes" : r.officer === null ? "n/a" : "no "}  ${win}`);
+    }
+  },
+
+  async prepare() {
+    const a = await loadAccounts();
+    const admin = a.admin;
+    if ((await balance(admin.qor)) < FUND_QOR * 4 + 5) {
+      throw new Error(`the admin needs at least ${FUND_QOR * 4 + 5} QOR: paste ${admin.qor} into https://dashboard.qorechain.io/faucet`);
+    }
+    console.log(c.b("1. ML-DSA-87 signing keys (with proof of possession)"));
+    if (!(await pqcRegistered(admin))) ok("Exchange admin", await registerPqcKey(admin));
+    else ok("Exchange admin (already)");
+
+    console.log(c.b("2. Fund the other accounts from the admin (hybrid-signed transfers)"));
+    for (const r of ROLES.filter((r) => r.key !== "admin")) {
+      if ((await balance(a[r.key].qor)) >= FUND_QOR / 2) { ok(`${r.name} (already funded)`); continue; }
+      ok(`${FUND_QOR} QOR to ${r.name}`, await sendQor(admin, a[r.key].qor, FUND_QOR));
+    }
+    for (const r of ROLES.filter((r) => r.key !== "admin")) {
+      if (!(await pqcRegistered(a[r.key]))) ok(`${r.name} registers ML-DSA-87`, await registerPqcKey(a[r.key]));
+      else ok(`${r.name} ML-DSA-87 (already)`);
+    }
+
+    console.log(c.b("3. Officers publish their ML-KEM-1024 encryption keys"));
+    for (const r of ROLES.filter((r) => r.officer !== null)) {
+      if (!(await kemRegistered(a[r.key]))) ok(`${r.name}`, await registerKemKey(a[r.key]));
+      else ok(`${r.name} (already)`);
+    }
+
+    console.log(c.b("4. EVM window for the admin's deployment"));
+    const h = await ensureWindow(admin, 3);
+    ok(h ? "window opened" : "window already live", h);
+    console.log(`\nReady. Next:  ${c.b("npm run live -- deploy")}`);
+  },
+
+  async deploy() {
+    const a = await loadAccounts();
+    const officers = ROLES.filter((r) => r.officer !== null).map((r) => a[r.key]);
+    for (const o of officers) await registeredKemKey(o.qor); // fail early if prepare did not finish
+    await ensureWindow(a.admin, 3);
+    console.log(c.b("Deploying OnceRegistry"));
+    const dep = await deployRegistry(a.admin);
+    ok(`OnceRegistry at ${dep.address}`, dep.hash);
+    const reg = registryAs(a.admin, dep.address);
+    const platformId = await reg.platformCount();
+    const tx = await send(reg, "registerPlatform", ["Example Exchange", officers.map((o) => o.evm)]);
+    ok(`Example Exchange registered (platform #${platformId}) with officers ${officers.map((o) => o.name.split(" ")[0]).join(", ")}`, tx);
+    saveDeployment({
+      network: CHAIN_ID, registry: dep.address, deployTx: dep.hash, platformId: Number(platformId), registerPlatformTx: tx,
+      officers: officers.map((o) => ({ name: o.name, evm: o.evm, qor: o.qor })), deployedAt: new Date().toISOString(),
+    });
+    console.log(`\nSaved to evidence/testnet-deployment.json. Next:  ${c.b("npm run live -- demo")}`);
+  },
+
+  async demo() {
+    const a = await loadAccounts();
+    const d = loadDeployment();
+    if (!d) throw new Error("deploy first: npm run live -- deploy");
+    const { ada, amara, bayo } = a;
+    const officers = [a.amara, a.bayo, a.chidi];
+    const scope = { targets: [d.registry] };
+    const run = { network: CHAIN_ID, registry: d.registry, platformId: d.platformId, startedAt: new Date().toISOString(), steps: [] };
+    const record = (step, hash, extra = {}) => { run.steps.push({ step, tx: hash ?? null, link: hash ? link(hash) : null, ...extra }); };
+
+    console.log(c.b(`\nOnce, live on ${CHAIN_ID}. Registry ${d.registry}\n`));
+    for (const who of [ada, amara, bayo]) {
+      const h = await ensureWindow(who, 4, scope);
+      if (h) { ok(`${who.name}: EVM window opened, scoped to OnceRegistry only`, h); record(`${who.key} opens a window scoped to OnceRegistry`, h); }
+    }
+
+    console.log(c.b("\n1. Ada reads the officers' ML-KEM-1024 keys from the chain and seals her passport on her own device"));
+    const keys = [];
+    for (const o of officers) keys.push({ mlkemPublicKey: await registeredKemKey(o.qor) });
+    const passport = { name: "passport.jpg", type: "image/jpeg", bytes: new TextEncoder().encode("PASSPORT A1234567 | Ada Example | born 1990-01-01 (demo data)") };
+    const { parcel, parcelHash } = await createParcel({ chainId: CHAIN_ID, platformId: d.platformId, officers: keys, document: passport });
+    fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
+    fs.writeFileSync(path.join(EVIDENCE_DIR, "sample-parcel.json"), JSON.stringify(parcel, null, 2) + "\n");
+    ok(`sealed: key split 2-of-3, one share per officer; parcel fingerprint ${short(parcelHash)} (evidence/sample-parcel.json)`);
+
+    console.log(c.b("\n2. Ada grants consent on chain: Example Exchange, \"account opening\", 90 days"));
+    const ada$ = registryAs(ada, d.registry);
+    const expiry = Math.floor(Date.now() / 1000) + 90 * 86400;
+    const consentId = await ada$.grantConsent.staticCall(d.platformId, parcelHash, "account opening", expiry);
+    let h = await send(ada$, "grantConsent", [d.platformId, parcelHash, "account opening", expiry]);
+    ok(`consent #${consentId}`, h);
+    record("Ada grants consent", h, { consentId: Number(consentId), parcelHash });
+
+    console.log(c.r("\n3. A bribed agent (Amara) tries to open the passport alone"));
+    try {
+      await decryptWithShares({ parcel, shares: [openOwnShare({ parcel, officer: 0, keys: amara.sealKeys })] });
+      console.log(c.r("   opened alone (this should never happen)"));
+    } catch (e) {
+      ok(`with only her own share: ${c.g("REFUSED")} (${e.message})`);
+    }
+    const amara$ = registryAs(amara, d.registry);
+    const quickId = await amara$.requestAccess.staticCall(consentId, "quick look");
+    h = await send(amara$, "requestAccess", [consentId, "quick look"]);
+    ok(`she files request #${quickId} "quick look" (public)`, h);
+    record("Amara requests access alone", h, { requestId: Number(quickId) });
+    const self = await wouldRevert(amara$, "approveAccess", [quickId, "0x" + "11".repeat(32)]);
+    ok(`she tries to approve her own request: ${self ? c.g(`REFUSED by the contract (${self})`) : c.r("accepted (should never happen)")}`);
+    record("Amara tries to approve her own request", null, { refusedWith: self });
+
+    console.log(c.b("\n4. A real review: Amara requests, Bayo approves"));
+    const reqId = await amara$.requestAccess.staticCall(consentId, "large withdrawal review");
+    h = await send(amara$, "requestAccess", [consentId, "large withdrawal review"]);
+    ok(`request #${reqId} "large withdrawal review"`, h);
+    record("Amara requests access for a review", h, { requestId: Number(reqId) });
+    const { grant, grantHash } = grantShare({ parcel, requestId: reqId, from: 1, fromKeys: bayo.sealKeys, to: 0, toRecipient: { mlkemPublicKey: keys[0].mlkemPublicKey } });
+    const bayo$ = registryAs(bayo, d.registry);
+    h = await send(bayo$, "approveAccess", [reqId, grantHash]);
+    ok(`Bayo re-seals his share to Amara for this request only; grant fingerprint ${short(grantHash)} recorded`, h);
+    record("Bayo approves with the grant fingerprint", h, { requestId: Number(reqId), grantHash });
+    const onChain = await registryAs(null, d.registry).getRequest(reqId);
+    const doc = await openWithGrant({ parcel, requestId: reqId, officer: 0, keys: amara.sealKeys, grant, from: 1, expectedGrantHash: onChain.grantHash });
+    ok(`Amara opens ${doc.name}: ${c.g(`"${new TextDecoder().decode(doc.bytes)}"`)}`);
+
+    console.log(c.b("\n5. Ada sees who asked, and who approved"));
+    const view = registryAs(null, d.registry);
+    const STATUS = ["", "pending", "approved", "denied"];
+    const names = ["Amara", "Bayo", "Chidi"];
+    for (const rid of await view.requestsOf(consentId)) {
+      const r = await view.getRequest(rid);
+      const outcome = r.status >= 2n ? `${STATUS[Number(r.status)]} by ${names[Number(r.deciderIndex)]}` : "never approved";
+      console.log(`   request #${rid}: ${names[Number(r.requesterIndex)]} asked "${r.reason}" -> ${outcome}`);
+    }
+
+    console.log(c.b("\n6. Ada revokes consent"));
+    h = await send(ada$, "revokeConsent", [consentId]);
+    ok("consent revoked", h);
+    record("Ada revokes consent", h);
+    const after = await wouldRevert(bayo$, "requestAccess", [consentId, "one more look"]);
+    ok(`Bayo asks again: ${after ? c.g(`REFUSED by the contract (${after})`) : c.r("accepted (should never happen)")}`);
+    record("Bayo requests after revocation", null, { refusedWith: after });
+
+    run.finishedAt = new Date().toISOString();
+    fs.writeFileSync(path.join(EVIDENCE_DIR, "testnet-run.json"), JSON.stringify(run, null, 2) + "\n");
+    console.log(c.b("\nNo single insider could read Ada's passport, and every access is on the record."));
+    console.log(c.d("Transactions saved to evidence/testnet-run.json. Commit and push that folder."));
+  },
+};
+
+const cmd = process.argv[2] ?? "status";
+if (!commands[cmd]) {
+  console.error(`unknown command "${cmd}". Use: setup | status | prepare | deploy | demo`);
+  process.exit(1);
+}
+commands[cmd]().then(() => process.exit(0)).catch((e) => {
+  console.error(c.r(`\n${e?.message ?? e}`));
+  if (/window|authori[sz]/i.test(String(e?.message))) console.error("hint: run  npm run live -- status  and check the account's EVM window");
+  process.exit(1);
+});

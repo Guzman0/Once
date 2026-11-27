@@ -6,11 +6,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const require = createRequire(import.meta.url);
 const solc = require("solc");
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "contracts", "OnceRegistry.sol");
 const OUT = path.join(ROOT, "build", "OnceRegistry.json");
 
@@ -35,7 +36,7 @@ export function compile() {
   return artifact;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const a = compile();
   console.log(`compiled OnceRegistry with solc ${a.compiler}: ${(a.bytecode.length - 2) / 2} bytes -> build/OnceRegistry.json`);
 }

@@ -93,3 +93,11 @@ test("the parcel holds no readable personal data", async () => {
   const text = JSON.stringify(parcel);
   for (const secret of ["A1234567", "Ada Example", "passport.jpg"]) assert.ok(!text.includes(secret), `${secret} leaked`);
 });
+
+test("works with officers known only by their on-chain ML-KEM-1024 key", async () => {
+  const onChain = officers.map((k) => ({ mlkemPublicKey: k.mlkemPublicKey }));
+  const { parcel } = await createParcel({ chainId, platformId: 0, officers: onChain, document: passport });
+  const { grant } = grantShare({ parcel, requestId: 3, from: 2, fromKeys: officers[2], to: 1, toRecipient: onChain[1] });
+  const doc = await openWithGrant({ parcel, requestId: 3, officer: 1, keys: officers[1], grant, from: 2 });
+  assert.deepEqual(doc.bytes, passport.bytes);
+});

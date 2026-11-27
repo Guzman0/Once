@@ -7,17 +7,26 @@
   "license": "MIT",
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "live": "node scripts/live.mjs",
+    "compile": "node scripts/compile.mjs"
   },
   "dependencies": {
+    "@cosmjs/stargate": "0.39.0",
     "@noble/ciphers": "2.4.0",
     "@noble/hashes": "2.4.0",
+    "@qorechain/evm": "0.14.0",
     "@qorechain/qoreseal": "0.1.0",
+    "@qorechain/sdk": "0.14.0",
+    "@scure/bip39": "2.4.0",
     "shamir-secret-sharing": "0.0.4"
   },
   "devDependencies": {
     "ethers": "6.17.0",
     "ganache": "7.9.2",
     "solc": "0.8.28"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
