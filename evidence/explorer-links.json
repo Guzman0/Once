@@ -1,7 +1,7 @@
 {
-  "note": "EVM transaction hash -> native-lane transaction hash, for explore.qore.network",
+  "note": "EVM transaction hash -> native-lane transaction hash, for explore.qore.network. Found by `npm run live -- links`; the deployment's hash was copied from that command's output.",
   "links": {
-    "0x21f708b1060da9d8b91ecc78e58fe4b111d4441ff734ca0d356c08e5d13ab39a": null,
+    "0x21f708b1060da9d8b91ecc78e58fe4b111d4441ff734ca0d356c08e5d13ab39a": "24E77EC58CD644873358AB4C361807FAF747B20FCDA132EA9E7C8C49767DAE0F",
     "0xb617b6a9bd3d90102d194e77d2b0fbb8485fd21487e91e4a68a85341ffe086ce": "67817C639577186F34E394D6D51D67C0CAA504D7BD827F9F750F0EFA53C56361",
     "0x42226b96e61df98b0675e457ebeb701654197ca4cae912ba7c4640fecdfa5a95": "73675D9CD192A5800BF201779C42382F797956D996CC0816A868D668F900167E",
     "0xf032f0cfe62088ffce1ed86e287f0ec434df0c1086c5e59eab794daa630bfaa8": "AA54511140AA07DA11F705E038D0D597828DE78BA0C8E9FAE90124F34D2D1657",

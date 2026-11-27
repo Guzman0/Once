@@ -9,6 +9,7 @@ import { SimRegistry } from "./sim.mjs";
 import deployment from "../evidence/testnet-deployment.json";
 import run from "../evidence/testnet-run.json";
 import setup from "../evidence/testnet-setup.json";
+import explorer from "../evidence/explorer-links.json";
 
 const $ = (id) => document.getElementById(id);
 const CHAIN_ID = "qorechain-diana";
@@ -333,8 +334,10 @@ function endAccess(kind) {
 // ---------- the live run ----------
 function renderLive() {
   const a = $("live-contract");
+  // The explorer looks transactions up by their native hash; EVM ones are mapped.
+  const txUrl = (tx) => `${EXPLORER}/tx/${tx.startsWith("0x") ? explorer.links[tx.toLowerCase()] ?? tx : tx}`;
   a.textContent = deployment.registry;
-  a.href = `${EXPLORER}/address/${deployment.registry}`;
+  a.href = txUrl(deployment.deployTx);
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const items = [
     ["OnceRegistry deployed", deployment.deployTx],
@@ -348,7 +351,7 @@ function renderLive() {
     li.append(text + " ");
     if (tx) {
       const link = document.createElement("a");
-      link.href = `${EXPLORER}/tx/${tx}`;
+      link.href = txUrl(tx);
       link.textContent = `${tx.slice(0, 10)}...`;
       link.rel = "noopener";
       li.append(link);

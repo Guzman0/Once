@@ -1,8 +1,8 @@
 # Once: notes for judges
 
-**Track:** Encrypted Apps. **Network:** QoreChain testnet `qorechain-diana`. **Contract:** OnceRegistry at [`0x7fCC5E7bea3aE992239F290468cD3D1B37756788`](https://explore.qore.network/address/0x7fCC5E7bea3aE992239F290468cD3D1B37756788).
+**Track:** Encrypted Apps. **Network:** QoreChain testnet `qorechain-diana`. **Contract:** OnceRegistry at [`0x7fCC5E7bea3aE992239F290468cD3D1B37756788`](https://explore.qore.network/tx/24E77EC58CD644873358AB4C361807FAF747B20FCDA132EA9E7C8C49767DAE0F).
 
-Explorer links open on `explore.qore.network`; switch the explorer to **Testnet** if a link shows nothing.
+Explorer links open on `explore.qore.network`; switch the explorer to **Testnet** if a link shows nothing. The explorer looks transactions up by their native QoreChain hash, so EVM transactions are linked by theirs; the table shows the EVM (`0x`) hash as the link text. The mapping is in [`evidence/explorer-links.json`](evidence/explorer-links.json). The contract link opens its deployment transaction.
 
 ## Two minutes
 
@@ -23,15 +23,15 @@ Explorer links open on `explore.qore.network`; switch the explorer to **Testnet*
 
 | # | Step | Transaction |
 |---|---|---|
-| 1 | OnceRegistry deployed | [0x21f708b1…](https://explore.qore.network/tx/0x21f708b1060da9d8b91ecc78e58fe4b111d4441ff734ca0d356c08e5d13ab39a) |
-| 2 | Example Exchange registers its three officers | [0xb617b6a9…](https://explore.qore.network/tx/0xb617b6a9bd3d90102d194e77d2b0fbb8485fd21487e91e4a68a85341ffe086ce) |
+| 1 | OnceRegistry deployed | [0x21f708b1…](https://explore.qore.network/tx/24E77EC58CD644873358AB4C361807FAF747B20FCDA132EA9E7C8C49767DAE0F) |
+| 2 | Example Exchange registers its three officers | [0xb617b6a9…](https://explore.qore.network/tx/67817C639577186F34E394D6D51D67C0CAA504D7BD827F9F750F0EFA53C56361) |
 | 3 | Ada, Sarah and Ben open EVM windows **scoped to OnceRegistry only** (hybrid-signed) | [Ada](https://explore.qore.network/tx/EF0721C46F41A19263733B8F9039E2F902447DE4689436F448F42C0C07DC1E64), [Sarah](https://explore.qore.network/tx/19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E), [Ben](https://explore.qore.network/tx/1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058) |
-| 4 | Ada seals her passport to the officers' on-chain keys and grants consent: "account opening", 90 days | [0x42226b96…](https://explore.qore.network/tx/0x42226b96e61df98b0675e457ebeb701654197ca4cae912ba7c4640fecdfa5a95) |
-| 5 | **The bribed agent.** Sarah, alone, cannot rebuild the key from her one share. She files request #0 "quick look"… | [0xf032f0cf…](https://explore.qore.network/tx/0xf032f0cfe62088ffce1ed86e287f0ec434df0c1086c5e59eab794daa630bfaa8) |
+| 4 | Ada seals her passport to the officers' on-chain keys and grants consent: "account opening", 90 days | [0x42226b96…](https://explore.qore.network/tx/73675D9CD192A5800BF201779C42382F797956D996CC0816A868D668F900167E) |
+| 5 | **The bribed agent.** Sarah, alone, cannot rebuild the key from her one share. She files request #0 "quick look"… | [0xf032f0cf…](https://explore.qore.network/tx/AA54511140AA07DA11F705E038D0D597828DE78BA0C8E9FAE90124F34D2D1657) |
 | 6 | …and tries to approve it herself: **refused by the contract (`SelfApproval`)**. Request #0 stays unapproved, in public. | no transaction (refused) |
-| 7 | A real review: Sarah files request #1 "large withdrawal review" | [0xcfe2c39d…](https://explore.qore.network/tx/0xcfe2c39d50999ddfe24eb65e67bc6b4e58ef14b797b51fc7d1cbc490dfb7f008) |
-| 8 | Ben re-seals his share to Sarah for request #1 only and records its fingerprint; Sarah opens the passport | [0xe370bbbc…](https://explore.qore.network/tx/0xe370bbbcf26419483e0a7fe199b389e989ef4f557fd593eab076a447319ebed3) |
-| 9 | Ada revokes consent | [0xb3335b7d…](https://explore.qore.network/tx/0xb3335b7d942a807b56156f81561b14d0c26c324b790b3fa83275537e1e2af1e0) |
+| 7 | A real review: Sarah files request #1 "large withdrawal review" | [0xcfe2c39d…](https://explore.qore.network/tx/5D36860B3BB598C56D3EF983BE01A819A4504CE9AFF99D0F75EAAB36B63FE02B) |
+| 8 | Ben re-seals his share to Sarah for request #1 only and records its fingerprint; Sarah opens the passport | [0xe370bbbc…](https://explore.qore.network/tx/080332ED7F3D766468F05D9EC99833910A983789A3836611C2050F5B935D774C) |
+| 9 | Ada revokes consent | [0xb3335b7d…](https://explore.qore.network/tx/040E66502FFFAED9B85000BA424D34912C8B7350B5D7777680FC53A7697D947B) |
 | 10 | Ben asks again: **refused by the contract (`ConsentInactive`)** | no transaction (refused) |
 
 Machine-readable: [`evidence/testnet-deployment.json`](evidence/testnet-deployment.json), [`evidence/testnet-run.json`](evidence/testnet-run.json), [`evidence/testnet-setup.json`](evidence/testnet-setup.json).
