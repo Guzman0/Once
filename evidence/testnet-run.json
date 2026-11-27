@@ -10,12 +10,12 @@
       "link": "https://explore.qore.network/tx/EF0721C46F41A19263733B8F9039E2F902447DE4689436F448F42C0C07DC1E64"
     },
     {
-      "step": "amara opens a window scoped to OnceRegistry",
+      "step": "sarah opens a window scoped to OnceRegistry",
       "tx": "19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E",
       "link": "https://explore.qore.network/tx/19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E"
     },
     {
-      "step": "bayo opens a window scoped to OnceRegistry",
+      "step": "ben opens a window scoped to OnceRegistry",
       "tx": "1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058",
       "link": "https://explore.qore.network/tx/1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058"
     },
@@ -27,25 +27,25 @@
       "parcelHash": "0x4fe8d85a7a2d0cedea9e8bea234677a622a2e725d2ddd49ac4d514cbc8c36d5c"
     },
     {
-      "step": "Amara requests access alone",
+      "step": "Sarah requests access alone",
       "tx": "0xf032f0cfe62088ffce1ed86e287f0ec434df0c1086c5e59eab794daa630bfaa8",
       "link": "https://explore.qore.network/tx/0xf032f0cfe62088ffce1ed86e287f0ec434df0c1086c5e59eab794daa630bfaa8",
       "requestId": 0
     },
     {
-      "step": "Amara tries to approve her own request",
+      "step": "Sarah tries to approve her own request",
       "tx": null,
       "link": null,
       "refusedWith": "SelfApproval"
     },
     {
-      "step": "Amara requests access for a review",
+      "step": "Sarah requests access for a review",
       "tx": "0xcfe2c39d50999ddfe24eb65e67bc6b4e58ef14b797b51fc7d1cbc490dfb7f008",
       "link": "https://explore.qore.network/tx/0xcfe2c39d50999ddfe24eb65e67bc6b4e58ef14b797b51fc7d1cbc490dfb7f008",
       "requestId": 1
     },
     {
-      "step": "Bayo approves with the grant fingerprint",
+      "step": "Ben approves with the grant fingerprint",
       "tx": "0xe370bbbcf26419483e0a7fe199b389e989ef4f557fd593eab076a447319ebed3",
       "link": "https://explore.qore.network/tx/0xe370bbbcf26419483e0a7fe199b389e989ef4f557fd593eab076a447319ebed3",
       "requestId": 1,
@@ -57,7 +57,7 @@
       "link": "https://explore.qore.network/tx/0xb3335b7d942a807b56156f81561b14d0c26c324b790b3fa83275537e1e2af1e0"
     },
     {
-      "step": "Bayo requests after revocation",
+      "step": "Ben requests after revocation",
       "tx": null,
       "link": null,
       "refusedWith": "ConsentInactive"

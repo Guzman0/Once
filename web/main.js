@@ -1,5 +1,7 @@
 // Once, in the browser: real ML-KEM-1024 sealing and 2-of-3 key splitting
-// (lib/once.mjs), with the registry's rules mirrored locally (sim.mjs).
+// (lib/once.mjs). The officers' keys are generated in this page and the
+// registry's rules run locally (sim.mjs); the same flow ran on QoreChain
+// testnet with on-chain keys and the real contract (see the live section).
 
 import { generateSealKeys } from "@qorechain/qoreseal";
 import { createParcel, openOwnShare, grantShare, openWithGrant, decryptWithShares } from "../lib/once.mjs";
@@ -10,26 +12,38 @@ import setup from "../evidence/testnet-setup.json";
 
 const $ = (id) => document.getElementById(id);
 const CHAIN_ID = "qorechain-diana";
-const OFFICERS = ["Amara", "Bayo", "Chidi"];
 const EXPLORER = "https://explore.qore.network";
+const DAY = 86400;
 
-// ---------- state ----------
+// ---------- two simulated exchanges, three officers each ----------
 const reg = new SimRegistry();
-const officerKeys = OFFICERS.map(() => generateSealKeys());
-const platformId = reg.registerPlatform("Example Exchange", OFFICERS);
+let clockOffset = 0;
+reg.now = () => Math.floor(Date.now() / 1000) + clockOffset;
+
+const EXCHANGES = [
+  { name: "Example Exchange", officers: ["Sarah", "Ben", "Tom"] },
+  { name: "Harbor Exchange", officers: ["Lucy", "Mark", "Paul"] },
+].map((x) => ({ ...x, keys: x.officers.map(() => generateSealKeys()), id: reg.registerPlatform(x.name, x.officers) }));
+const DESK = EXCHANGES[0]; // the compliance desk shown on this page
+const [SARAH, BEN] = DESK.officers;
+
 const state = {
-  doc: null,          // { name, type, bytes }
+  doc: null,
+  exchange: null,     // the exchange Ada sealed for
   parcel: null,
   parcelHash: null,
   consentId: null,
-  requestId: null,    // the proper review
+  expiresAt: null,
+  requestId: null,
   grant: null,
   opened: false,
   triedAlone: false,
   triedSelf: false,
-  revoked: false,
-  refusedAfterRevoke: false,
+  ended: null,        // "revoked" | "expired"
+  refusedAfterEnd: false,
 };
+
+const fmtDate = (t) => new Date(t * 1000).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
 
 // ---------- the specimen passport ----------
 async function drawSpecimen() {
@@ -57,13 +71,11 @@ async function drawSpecimen() {
   g.font = "500 14px 'Public Sans', sans-serif";
   g.fillStyle = "#a8834a";
   g.fillText("SPECIMEN. NOT A REAL DOCUMENT", W - 270, 29);
-  // photo
   g.fillStyle = "#c9d3cb";
   g.fillRect(24, 70, 150, 190);
   g.fillStyle = "#8b9a91";
   g.beginPath(); g.arc(99, 140, 38, 0, Math.PI * 2); g.fill();
   g.beginPath(); g.ellipse(99, 250, 62, 52, 0, Math.PI, 0); g.fill();
-  // fields
   const field = (label, value, x, y) => {
     g.fillStyle = "#3d4c69"; g.font = "500 12px 'Public Sans', sans-serif"; g.fillText(label, x, y);
     g.fillStyle = "#172540"; g.font = "600 18px 'Public Sans', sans-serif"; g.fillText(value, x, y + 22);
@@ -74,7 +86,6 @@ async function drawSpecimen() {
   field("Passport no.", "A1234567", 420, 184);
   field("Nationality", "UTOPIAN", 200, 234);
   field("Date of expiry", "28 FEB 2031", 420, 234);
-  // machine-readable zone
   g.fillStyle = "#f7f9f5";
   g.fillRect(0, H - 92, W, 92);
   g.fillStyle = "#172540";
@@ -99,12 +110,14 @@ async function useUpload(file) {
 }
 
 // ---------- the access record ----------
-function log(who, what, result, ok) {
+const REGISTRY = "Registry";
+
+function log(by, who, what, result, ok) {
   const tbody = $("ledger");
   tbody.querySelector(".empty")?.remove();
   const tr = document.createElement("tr");
-  const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  for (const [text, cls] of [[time], [who], [what], [result, ok === true ? "ok" : ok === false ? "no" : ""]]) {
+  const time = new Date(reg.now() * 1000).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  for (const [text, cls] of [[time], [who], [what], [result, ok === true ? "ok" : ok === false ? "no" : ""], [by, "by"]]) {
     const td = document.createElement("td");
     td.textContent = text;
     if (cls) td.className = cls;
@@ -127,39 +140,51 @@ function stamp(kind, title, text) {
 // ---------- the guide and buttons ----------
 function render() {
   const s = state;
-  const active = s.consentId !== null && !s.revoked;
+  const active = s.consentId !== null && !s.ended;
   const steps = [
-    [!s.parcel, "Seal Ada's passport for Example Exchange."],
-    [s.consentId === null, "Grant consent: who can ask, why, and for how long."],
-    [!(s.triedAlone && s.triedSelf), "Play the bribed agent: try to open it as Amara alone, then let her approve her own request."],
-    [!s.grant, "Run a proper review: Amara requests access, Bayo approves."],
-    [!s.opened, "Open the passport as Amara, with Bayo's approval."],
-    [!s.refusedAfterRevoke, "Ada revokes consent. Then try to request access again."],
+    [!s.parcel, "Choose an exchange and seal Ada's passport for it."],
+    [s.consentId === null, "Grant consent: what it's for and how long it lasts."],
+    [!(s.triedAlone && s.triedSelf), `Play the bribed agent: try to open the passport as ${SARAH} alone, then let her approve her own request.`],
+    [!s.grant, `Run a proper review: ${SARAH} requests access, ${BEN} approves.`],
+    [!s.opened, `Open the passport as ${SARAH}, with ${BEN}'s approval.`],
+    [!s.refusedAfterEnd, "End access: revoke consent or skip past its end date, then try to request access again."],
   ];
   const i = steps.findIndex(([pending]) => pending);
   $("guide-step").textContent = i < 0 ? "Done" : `Step ${i + 1} of ${steps.length}`;
-  $("guide-text").textContent = i < 0 ? "No single insider could read Ada's passport, and every access is on her record. Reload the page to start again." : steps[i][1];
+  $("guide-text").textContent = i < 0
+    ? "One officer alone could not open Ada's passport, and every request and approval is on her record. Reload the page to start again."
+    : steps[i][1];
 
+  $("exchange").disabled = Boolean(s.parcel);
   $("btn-seal").disabled = Boolean(s.parcel);
+  if (!s.parcel) $("btn-seal").textContent = `Seal for ${EXCHANGES[Number($("exchange").value)].name}`;
   $("upload").disabled = Boolean(s.parcel);
   $("consent").hidden = !s.parcel;
   $("btn-consent").disabled = s.consentId !== null;
-  $("btn-revoke").hidden = !active;
+  $("purpose").disabled = $("days").disabled = s.consentId !== null;
+  $("access").hidden = s.consentId === null;
+  $("btn-revoke").disabled = !active;
+  $("btn-expire").disabled = !active;
   $("btn-alone").disabled = !active;
   $("btn-self").disabled = !active;
-  $("btn-request").disabled = s.consentId === null || (s.requestId !== null && !s.revoked);
+  $("btn-request").disabled = s.consentId === null || (s.requestId !== null && !s.ended);
   $("btn-approve").disabled = !active || s.requestId === null || Boolean(s.grant);
-  $("btn-open").disabled = !s.grant || s.opened || s.revoked;
-  $("consent-state").textContent = s.consentId === null ? "" : s.revoked ? "Consent revoked. Nobody can ask to open this document any more." : "Consent active. Every request will appear in Ada's access record.";
+  $("btn-open").disabled = !s.grant || s.opened || Boolean(s.ended);
+
+  $("consent-state").textContent = s.consentId === null ? ""
+    : s.ended === "revoked" ? "Consent revoked. The registry refuses every new request for this document."
+    : s.ended === "expired" ? `Consent ended on ${fmtDate(s.expiresAt)}. The registry refuses every new request for this document.`
+    : `Shared with ${s.exchange.name} until ${fmtDate(s.expiresAt)}. Every request and approval appears in Ada's access record.`;
 
   document.querySelectorAll(".officer").forEach((li, k) => {
-    li.classList.toggle("active", (s.requestId !== null && k === 0 && !s.opened) || (k === 1 && s.requestId !== null && !s.grant));
+    li.classList.toggle("active", (k === 0 && s.requestId !== null && !s.opened && !s.ended) || (k === 1 && s.requestId !== null && !s.grant && !s.ended));
   });
 }
 
 function renderOfficers() {
+  $("office-title").textContent = `${DESK.name} compliance desk`;
   const ul = $("officers");
-  OFFICERS.forEach((name, k) => {
+  DESK.officers.forEach((name, k) => {
     const li = document.createElement("li");
     li.className = "officer";
     li.innerHTML = `<strong></strong><span></span>`;
@@ -167,25 +192,33 @@ function renderOfficers() {
     li.querySelector("span").textContent = `Officer ${k + 1}. Holds 1 of 3 shares.`;
     ul.append(li);
   });
+  const sel = $("exchange");
+  EXCHANGES.forEach((x, k) => sel.append(new Option(x.name, String(k))));
+}
+
+function refuse(err, who, what) {
+  stamp("refused", "Refused", `${err.message} (${err.name})`);
+  log(REGISTRY, who, what, `Refused: ${err.name}`, false);
 }
 
 // ---------- actions ----------
 async function seal() {
+  const exchange = EXCHANGES[Number($("exchange").value)];
   $("btn-seal").disabled = true;
   $("btn-seal").textContent = "Sealing...";
   const { parcel, parcelHash } = await createParcel({
-    chainId: CHAIN_ID, platformId, officers: officerKeys, document: state.doc,
+    chainId: CHAIN_ID, platformId: exchange.id, officers: exchange.keys, document: state.doc,
   });
-  Object.assign(state, { parcel, parcelHash });
-  const ct = parcel.ciphertext;
-  $("cipher").textContent = ct.slice(0, 1400);
+  Object.assign(state, { parcel, parcelHash, exchange });
+  $("cipher").textContent = parcel.ciphertext.slice(0, 1400);
   $("doc-sealed").hidden = false;
-  $("doc-caption").textContent = "Encrypted in this browser. What the exchange stores.";
+  $("doc-caption").textContent = `Encrypted in this browser. What ${exchange.name} stores.`;
   $("fact-hash").textContent = parcelHash;
   $("fact-size").textContent = `${(JSON.stringify(parcel).length / 1024).toFixed(1)} KB, no readable personal data`;
+  $("fact-who").textContent = `${exchange.officers.join(", ")} (${exchange.name})`;
   $("seal-facts").hidden = false;
   $("btn-seal").textContent = "Sealed";
-  log("Ada", `Sealed ${state.doc.name}: key split 2-of-3, one share per officer (ML-KEM-1024)`, "Sealed", true);
+  log("Ada's app", "Ada", `Encrypted ${state.doc.name} for ${exchange.name}; key split 2-of-3, one share sealed to each officer (ML-KEM-1024)`, "Sealed", true);
   render();
 }
 
@@ -193,49 +226,63 @@ function grantConsent(e) {
   e.preventDefault();
   const purpose = $("purpose").value;
   const days = Number($("days").value);
-  state.consentId = reg.grantConsent("Ada", platformId, state.parcelHash, purpose, Math.floor(Date.now() / 1000) + days * 86400);
-  log("Ada", `Granted consent to Example Exchange: "${purpose}", ${days} days`, "Recorded", true);
+  state.expiresAt = reg.now() + days * DAY;
+  state.consentId = reg.grantConsent("Ada", state.exchange.id, state.parcelHash, purpose, state.expiresAt);
+  log(REGISTRY, "Ada", `Consent to ${state.exchange.name} for this document: "${purpose}", until ${fmtDate(state.expiresAt)}`, "Granted", true);
   render();
+}
+
+function deskCanAct(who, what, crypto = false) {
+  if (state.exchange === DESK) return true;
+  const message = `${who} works for ${DESK.name}, but Ada sealed this document for ${state.exchange.name}. Reload and choose ${DESK.name} to continue the walkthrough.`;
+  if (crypto) {
+    stamp("refused", "Refused", `${who} holds no share of this document. ${message}`);
+    log(`${who}'s app`, who, what, "Failed: no share for this document", false);
+  } else {
+    refuse({ name: "NotOfficer", message }, who, what);
+  }
+  return false;
 }
 
 async function openAlone() {
   state.triedAlone = true;
-  const share = openOwnShare({ parcel: state.parcel, officer: 0, keys: officerKeys[0] });
+  if (!deskCanAct(SARAH, "Tried to open the passport alone", true)) return render();
+  const share = openOwnShare({ parcel: state.parcel, officer: 0, keys: DESK.keys[0] });
   try {
     await decryptWithShares({ parcel: state.parcel, shares: [share] });
     stamp("approved", "Opened", "This should never happen.");
   } catch {
-    stamp("refused", "Refused", "Amara opened her own share. One share of three opens nothing.");
-    log("Amara", "Tried to open the passport alone", "Refused", false);
+    stamp("refused", "Refused", `${SARAH} decrypted her own share. One share of three cannot rebuild the key.`);
+    log(`${SARAH}'s app`, SARAH, "Tried to open the passport with only her own share", "Failed: one share is not enough", false);
   }
   render();
 }
 
 function selfApprove() {
   state.triedSelf = true;
-  const rid = reg.requestAccess("Amara", state.consentId, "Quick look");
-  log("Amara", `Request #${rid}: "Quick look"`, "Pending");
+  if (!deskCanAct(SARAH, "Asked to open the passport")) return render();
+  const rid = reg.requestAccess(SARAH, state.consentId, "Quick look");
+  log(REGISTRY, SARAH, `Request #${rid}: "Quick look"`, "Pending");
   try {
-    reg.approveAccess("Amara", rid, "0x" + "11".repeat(32));
+    reg.approveAccess(SARAH, rid, "0x" + "11".repeat(32));
     stamp("approved", "Approved", "This should never happen.");
   } catch (err) {
-    stamp("refused", "Refused", `${err.message} (${err.name})`);
-    log("Amara", `Tried to approve her own request #${rid}`, `Refused: ${err.name}`, false);
+    refuse(err, SARAH, `Tried to approve her own request #${rid}`);
   }
   render();
 }
 
 function request() {
   const reason = $("reason").value;
+  if (!deskCanAct(SARAH, `Asked to open the passport: "${reason}"`)) return render();
   try {
-    const rid = reg.requestAccess("Amara", state.consentId, reason);
+    const rid = reg.requestAccess(SARAH, state.consentId, reason);
     state.requestId = rid;
-    log("Amara", `Request #${rid}: "${reason}"`, "Pending");
+    log(REGISTRY, SARAH, `Request #${rid}: "${reason}"`, "Pending");
     stamp("note", "Pending", `Request #${rid} is on Ada's record. A second officer has to approve it.`);
   } catch (err) {
-    state.refusedAfterRevoke = state.revoked;
-    stamp("refused", "Refused", `${err.message} (${err.name})`);
-    log("Amara", `Asked to open the passport: "${reason}"`, `Refused: ${err.name}`, false);
+    if (state.ended) state.refusedAfterEnd = true;
+    refuse(err, SARAH, `Asked to open the passport: "${reason}"`);
   }
   render();
 }
@@ -243,37 +290,42 @@ function request() {
 function approve() {
   const rid = state.requestId;
   const { grant, grantHash } = grantShare({
-    parcel: state.parcel, requestId: rid, from: 1, fromKeys: officerKeys[1], to: 0, toRecipient: officerKeys[0],
+    parcel: state.parcel, requestId: rid, from: 1, fromKeys: DESK.keys[1], to: 0, toRecipient: DESK.keys[0],
   });
-  reg.approveAccess("Bayo", rid, grantHash);
+  reg.approveAccess(BEN, rid, grantHash);
   state.grant = grant;
-  stamp("approved", "Approved", `Bayo re-sealed his share to Amara for request #${rid} only.`);
-  log("Bayo", `Approved request #${rid}; grant fingerprint ${grantHash.slice(0, 12)}...`, "Approved", true);
+  stamp("approved", "Approved", `${BEN} re-sealed his share to ${SARAH} for request #${rid} only.`);
+  log(REGISTRY, BEN, `Approved request #${rid}; fingerprint of his re-sealed share ${grantHash.slice(0, 12)}...`, "Approved", true);
   render();
 }
 
 async function openDoc() {
   const rid = state.requestId;
   const doc = await openWithGrant({
-    parcel: state.parcel, requestId: rid, officer: 0, keys: officerKeys[0], grant: state.grant, from: 1,
+    parcel: state.parcel, requestId: rid, officer: 0, keys: DESK.keys[0], grant: state.grant, from: 1,
     expectedGrantHash: reg.requests[rid].grantHash,
   });
-  const url = URL.createObjectURL(new Blob([doc.bytes], { type: doc.type }));
-  $("opened-img").src = url;
+  $("opened-img").src = URL.createObjectURL(new Blob([doc.bytes], { type: doc.type }));
   $("opened").hidden = false;
   state.opened = true;
-  stamp("approved", "Opened", "Two shares, two officers, one request on the record.");
-  log("Amara", `Opened ${doc.name} with Bayo's approval (request #${rid})`, "Opened", true);
+  stamp("approved", "Opened", "Two shares from two officers, for one request on Ada's record.");
+  log(`${SARAH}'s app`, SARAH, `Opened ${doc.name} with ${BEN}'s approval (request #${rid}). Opening happens on her device, so the registry records the approval, not the opening.`, "Opened", true);
   render();
 }
 
-function revoke() {
-  reg.revokeConsent("Ada", state.consentId);
-  state.revoked = true;
+function endAccess(kind) {
+  if (kind === "revoked") {
+    reg.revokeConsent("Ada", state.consentId);
+    log(REGISTRY, "Ada", "Revoked consent", "Revoked", true);
+    stamp("note", "Revoked", "Ada withdrew consent. The registry refuses every new request for this document.");
+  } else {
+    clockOffset = state.expiresAt - Math.floor(Date.now() / 1000) + DAY;
+    log("Registry rule", "Ada", `Consent passed its end date, ${fmtDate(state.expiresAt)}. The contract treats it as inactive from then on.`, "Expired", true);
+    stamp("note", "Expired", "Consent ran out. The registry refuses every new request for this document.");
+  }
+  state.ended = kind;
   state.requestId = null;
   $("opened").hidden = true;
-  log("Ada", "Revoked consent", "Revoked", true);
-  stamp("note", "Revoked", "Ada withdrew consent. The registry now refuses every new request.");
   render();
 }
 
@@ -282,11 +334,12 @@ function renderLive() {
   const a = $("live-contract");
   a.textContent = deployment.registry;
   a.href = `${EXPLORER}/address/${deployment.registry}`;
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const items = [
     ["OnceRegistry deployed", deployment.deployTx],
     ["Example Exchange registers its three officers", deployment.registerPlatformTx],
-    ...setup.steps.filter((s) => /ML-KEM/.test(s.step)).map((s) => [`${cap(s.step.split(" ")[0])} publishes an ML-KEM-1024 key to the chain's registry`, s.tx]),
-    ...run.steps.map((s) => [label(s.step), s.tx, s.refusedWith]),
+    ...setup.steps.filter((s) => /ML-KEM/.test(s.step)).map((s) => [`${cap(s.step.split(" ")[0])} publishes an ML-KEM-1024 key to the chain's key registry`, s.tx]),
+    ...run.steps.map((s) => [cap(s.step.replace(/opens a window scoped to OnceRegistry/, "opens an EVM window scoped to OnceRegistry only")), s.tx, s.refusedWith]),
   ];
   const ol = $("live-steps");
   for (const [text, tx, refused] of items) {
@@ -308,23 +361,19 @@ function renderLive() {
   }
 }
 
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-function label(step) {
-  return cap(step.replace(/^(\w+) opens a window scoped to OnceRegistry/, (_, who) => `${cap(who)} opens an EVM window scoped to OnceRegistry only`));
-}
-
 // ---------- start ----------
 renderOfficers();
 renderLive();
 state.doc = await drawSpecimen();
 $("upload").addEventListener("change", (e) => e.target.files[0] && useUpload(e.target.files[0]));
+$("exchange").addEventListener("change", render);
 $("btn-seal").addEventListener("click", seal);
 $("consent").addEventListener("submit", grantConsent);
-$("btn-revoke").addEventListener("click", revoke);
+$("btn-revoke").addEventListener("click", () => endAccess("revoked"));
+$("btn-expire").addEventListener("click", () => endAccess("expired"));
 $("btn-alone").addEventListener("click", openAlone);
 $("btn-self").addEventListener("click", selfApprove);
 $("btn-request").addEventListener("click", request);
 $("btn-approve").addEventListener("click", approve);
 $("btn-open").addEventListener("click", openDoc);
 render();
-

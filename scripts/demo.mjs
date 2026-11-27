@@ -19,15 +19,15 @@ const chainId = "qorechain-diana";
 // ---------- a local chain with the registry ----------
 const artifact = compile();
 const provider = new BrowserProvider(ganache.provider({ logging: { quiet: true }, chain: { hardfork: "shanghai" } }));
-const [ada, admin, amara, bayo, chidi] = await provider.listAccounts();
+const [ada, admin, sarah, ben, tom] = await provider.listAccounts();
 const registry = await (await new ContractFactory(artifact.abi, artifact.bytecode, admin).deploy()).waitForDeployment();
 const as = (s) => registry.connect(s);
 
 // Each officer's sealing keys (on testnet: derived from their wallet and registered on chain).
 const officers = [
-  { name: "Amara", signer: amara, keys: generateSealKeys() },
-  { name: "Bayo", signer: bayo, keys: generateSealKeys() },
-  { name: "Chidi", signer: chidi, keys: generateSealKeys() },
+  { name: "Sarah", signer: sarah, keys: generateSealKeys() },
+  { name: "Ben", signer: ben, keys: generateSealKeys() },
+  { name: "Tom", signer: tom, keys: generateSealKeys() },
 ];
 
 console.log(c.b("\nOnce: KYC you hand over once, that no single insider can read.\n"));
@@ -55,26 +55,26 @@ try {
   await decryptWithShares({ parcel, shares: [stolen] });
   console.log(c.r("   opened (this should never happen)"));
 } catch (e) {
-  console.log(`   Amara opens her own share... ${c.g("REFUSED")}: ${e.message}`);
+  console.log(`   Sarah opens her own share... ${c.g("REFUSED")}: ${e.message}`);
 }
 try {
-  const rid = await as(amara).requestAccess.staticCall(consentId, "quick look");
-  await (await as(amara).requestAccess(consentId, "quick look")).wait();
-  await as(amara).approveAccess.staticCall(rid, "0x" + "11".repeat(32));
+  const rid = await as(sarah).requestAccess.staticCall(consentId, "quick look");
+  await (await as(sarah).requestAccess(consentId, "quick look")).wait();
+  await as(sarah).approveAccess.staticCall(rid, "0x" + "11".repeat(32));
   console.log(c.r("   approved her own request (this should never happen)"));
 } catch {
-  console.log(`   Amara tries to approve her own request on chain... ${c.g("REFUSED")} by the contract (SelfApproval)`);
+  console.log(`   Sarah tries to approve her own request on chain... ${c.g("REFUSED")} by the contract (SelfApproval)`);
 }
 
-step(5, "A real review: Amara requests, Bayo approves");
-const requestId = await as(amara).requestAccess.staticCall(consentId, "large withdrawal review");
-await (await as(amara).requestAccess(consentId, "large withdrawal review")).wait();
-console.log(`   request #${requestId} by Amara: "large withdrawal review" (logged on chain)`);
+step(5, "A real review: Sarah requests, Ben approves");
+const requestId = await as(sarah).requestAccess.staticCall(consentId, "large withdrawal review");
+await (await as(sarah).requestAccess(consentId, "large withdrawal review")).wait();
+console.log(`   request #${requestId} by Sarah: "large withdrawal review" (logged on chain)`);
 const { grant, grantHash } = grantShare({ parcel, requestId, from: 1, fromKeys: officers[1].keys, to: 0, toRecipient: officers[0].keys });
-await (await as(bayo).approveAccess(requestId, grantHash)).wait();
-console.log(`   Bayo re-seals his share to Amara for this request only, and records its fingerprint ${short(grantHash)}`);
+await (await as(ben).approveAccess(requestId, grantHash)).wait();
+console.log(`   Ben re-seals his share to Sarah for this request only, and records its fingerprint ${short(grantHash)}`);
 const doc = await openWithGrant({ parcel, requestId, officer: 0, keys: officers[0].keys, grant, from: 1, expectedGrantHash: (await registry.getRequest(requestId)).grantHash });
-console.log(`   Amara opens ${doc.name}: ${c.g(`"${new TextDecoder().decode(doc.bytes)}"`)}`);
+console.log(`   Sarah opens ${doc.name}: ${c.g(`"${new TextDecoder().decode(doc.bytes)}"`)}`);
 
 step(6, "Ada sees exactly who opened her passport");
 const STATUS = ["", "pending", "approved", "denied"];
@@ -88,11 +88,11 @@ for (const rid of await registry.requestsOf(consentId)) {
 step(7, "Ada revokes consent");
 await (await as(ada).revokeConsent(consentId)).wait();
 try {
-  await as(bayo).requestAccess.staticCall(consentId, "one more look");
+  await as(ben).requestAccess.staticCall(consentId, "one more look");
   console.log(c.r("   request accepted after revocation (this should never happen)"));
 } catch {
-  console.log(`   Bayo asks again... ${c.g("REFUSED")} by the contract (ConsentInactive)`);
+  console.log(`   Ben asks again... ${c.g("REFUSED")} by the contract (ConsentInactive)`);
 }
 
-console.log(c.b("\nNo single insider could read Ada's passport, and every access is on the record.\n"));
+console.log(c.b("\nOne officer alone could not open Ada's passport, and every request and approval is on the record.\n"));
 process.exit(0);

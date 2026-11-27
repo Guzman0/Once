@@ -49,6 +49,7 @@ const commands = {
     const a = await loadAccounts();
     const admin = a.admin;
     const setup = { network: CHAIN_ID, at: new Date().toISOString(), steps: [] };
+    const first = (key) => a[key].name.split(" ")[0].toLowerCase();
     const note = (step, hash) => { if (hash) setup.steps.push({ step, tx: hash, link: link(hash) }); return hash; };
     if ((await balance(admin.qor)) < FUND_QOR * 4 + 5) {
       throw new Error(`the admin needs at least ${FUND_QOR * 4 + 5} QOR: paste ${admin.qor} into https://dashboard.qorechain.io/faucet`);
@@ -60,16 +61,16 @@ const commands = {
     console.log(c.b("2. Fund the other accounts from the admin (hybrid-signed transfers)"));
     for (const r of ROLES.filter((r) => r.key !== "admin")) {
       if ((await balance(a[r.key].qor)) >= FUND_QOR / 2) { ok(`${r.name} (already funded)`); continue; }
-      ok(`${FUND_QOR} QOR to ${r.name}`, note(`admin funds ${r.key}`, await sendQor(admin, a[r.key].qor, FUND_QOR)));
+      ok(`${FUND_QOR} QOR to ${r.name}`, note(`admin funds ${first(r.key)}`, await sendQor(admin, a[r.key].qor, FUND_QOR)));
     }
     for (const r of ROLES.filter((r) => r.key !== "admin")) {
-      if (!(await pqcRegistered(a[r.key]))) ok(`${r.name} registers ML-DSA-87`, note(`${r.key} registers ML-DSA-87`, await registerPqcKey(a[r.key])));
+      if (!(await pqcRegistered(a[r.key]))) ok(`${r.name} registers ML-DSA-87`, note(`${first(r.key)} registers ML-DSA-87`, await registerPqcKey(a[r.key])));
       else ok(`${r.name} ML-DSA-87 (already)`);
     }
 
     console.log(c.b("3. Officers publish their ML-KEM-1024 encryption keys"));
     for (const r of ROLES.filter((r) => r.officer !== null)) {
-      if (!(await kemRegistered(a[r.key]))) ok(`${r.name}`, note(`${r.key} publishes ML-KEM-1024`, await registerKemKey(a[r.key])));
+      if (!(await kemRegistered(a[r.key]))) ok(`${r.name}`, note(`${first(r.key)} publishes ML-KEM-1024`, await registerKemKey(a[r.key])));
       else ok(`${r.name} (already)`);
     }
 
@@ -106,16 +107,16 @@ const commands = {
     const a = await loadAccounts();
     const d = loadDeployment();
     if (!d) throw new Error("deploy first: npm run live -- deploy");
-    const { ada, amara, bayo } = a;
+    const { ada, amara: sarah, bayo: ben } = a; // account keys from setup; shown as Sarah and Ben
     const officers = [a.amara, a.bayo, a.chidi];
     const scope = { targets: [d.registry] };
     const run = { network: CHAIN_ID, registry: d.registry, platformId: d.platformId, startedAt: new Date().toISOString(), steps: [] };
     const record = (step, hash, extra = {}) => { run.steps.push({ step, tx: hash ?? null, link: hash ? link(hash) : null, ...extra }); };
 
     console.log(c.b(`\nOnce, live on ${CHAIN_ID}. Registry ${d.registry}\n`));
-    for (const who of [ada, amara, bayo]) {
+    for (const who of [ada, sarah, ben]) {
       const h = await ensureWindow(who, 4, scope);
-      if (h) { ok(`${who.name}: EVM window opened, scoped to OnceRegistry only`, h); record(`${who.key} opens a window scoped to OnceRegistry`, h); }
+      if (h) { ok(`${who.name}: EVM window opened, scoped to OnceRegistry only`, h); record(`${who.name.split(" ")[0]} opens a window scoped to OnceRegistry`, h); }
     }
 
     console.log(c.b("\n1. Ada reads the officers' ML-KEM-1024 keys from the chain and seals her passport on her own device"));
@@ -135,40 +136,40 @@ const commands = {
     ok(`consent #${consentId}`, h);
     record("Ada grants consent", h, { consentId: Number(consentId), parcelHash });
 
-    console.log(c.r("\n3. A bribed agent (Amara) tries to open the passport alone"));
+    console.log(c.r("\n3. A bribed agent (Sarah) tries to open the passport alone"));
     try {
-      await decryptWithShares({ parcel, shares: [openOwnShare({ parcel, officer: 0, keys: amara.sealKeys })] });
+      await decryptWithShares({ parcel, shares: [openOwnShare({ parcel, officer: 0, keys: sarah.sealKeys })] });
       console.log(c.r("   opened alone (this should never happen)"));
     } catch (e) {
       ok(`with only her own share: ${c.g("REFUSED")} (${e.message})`);
     }
-    const amara$ = registryAs(amara, d.registry);
-    const quickId = await amara$.requestAccess.staticCall(consentId, "quick look");
-    h = await send(amara$, "requestAccess", [consentId, "quick look"]);
+    const sarah$ = registryAs(sarah, d.registry);
+    const quickId = await sarah$.requestAccess.staticCall(consentId, "quick look");
+    h = await send(sarah$, "requestAccess", [consentId, "quick look"]);
     ok(`she files request #${quickId} "quick look" (public)`, h);
-    record("Amara requests access alone", h, { requestId: Number(quickId) });
-    const self = await wouldRevert(amara$, "approveAccess", [quickId, "0x" + "11".repeat(32)]);
+    record("Sarah requests access alone", h, { requestId: Number(quickId) });
+    const self = await wouldRevert(sarah$, "approveAccess", [quickId, "0x" + "11".repeat(32)]);
     ok(`she tries to approve her own request: ${self ? c.g(`REFUSED by the contract (${self})`) : c.r("accepted (should never happen)")}`);
-    record("Amara tries to approve her own request", null, { refusedWith: self });
+    record("Sarah tries to approve her own request", null, { refusedWith: self });
 
-    console.log(c.b("\n4. A real review: Amara requests, Bayo approves"));
-    const reqId = await amara$.requestAccess.staticCall(consentId, "large withdrawal review");
-    h = await send(amara$, "requestAccess", [consentId, "large withdrawal review"]);
+    console.log(c.b("\n4. A real review: Sarah requests, Ben approves"));
+    const reqId = await sarah$.requestAccess.staticCall(consentId, "large withdrawal review");
+    h = await send(sarah$, "requestAccess", [consentId, "large withdrawal review"]);
     ok(`request #${reqId} "large withdrawal review"`, h);
-    record("Amara requests access for a review", h, { requestId: Number(reqId) });
-    const { grant, grantHash } = grantShare({ parcel, requestId: reqId, from: 1, fromKeys: bayo.sealKeys, to: 0, toRecipient: { mlkemPublicKey: keys[0].mlkemPublicKey } });
-    const bayo$ = registryAs(bayo, d.registry);
-    h = await send(bayo$, "approveAccess", [reqId, grantHash]);
-    ok(`Bayo re-seals his share to Amara for this request only; grant fingerprint ${short(grantHash)} recorded`, h);
-    record("Bayo approves with the grant fingerprint", h, { requestId: Number(reqId), grantHash });
+    record("Sarah requests access for a review", h, { requestId: Number(reqId) });
+    const { grant, grantHash } = grantShare({ parcel, requestId: reqId, from: 1, fromKeys: ben.sealKeys, to: 0, toRecipient: { mlkemPublicKey: keys[0].mlkemPublicKey } });
+    const ben$ = registryAs(ben, d.registry);
+    h = await send(ben$, "approveAccess", [reqId, grantHash]);
+    ok(`Ben re-seals his share to Sarah for this request only; grant fingerprint ${short(grantHash)} recorded`, h);
+    record("Ben approves with the grant fingerprint", h, { requestId: Number(reqId), grantHash });
     const onChain = await registryAs(null, d.registry).getRequest(reqId);
-    const doc = await openWithGrant({ parcel, requestId: reqId, officer: 0, keys: amara.sealKeys, grant, from: 1, expectedGrantHash: onChain.grantHash });
-    ok(`Amara opens ${doc.name}: ${c.g(`"${new TextDecoder().decode(doc.bytes)}"`)}`);
+    const doc = await openWithGrant({ parcel, requestId: reqId, officer: 0, keys: sarah.sealKeys, grant, from: 1, expectedGrantHash: onChain.grantHash });
+    ok(`Sarah opens ${doc.name}: ${c.g(`"${new TextDecoder().decode(doc.bytes)}"`)}`);
 
     console.log(c.b("\n5. Ada sees who asked, and who approved"));
     const view = registryAs(null, d.registry);
     const STATUS = ["", "pending", "approved", "denied"];
-    const names = ["Amara", "Bayo", "Chidi"];
+    const names = ["Sarah", "Ben", "Tom"];
     for (const rid of await view.requestsOf(consentId)) {
       const r = await view.getRequest(rid);
       const outcome = r.status >= 2n ? `${STATUS[Number(r.status)]} by ${names[Number(r.deciderIndex)]}` : "never approved";
@@ -179,13 +180,13 @@ const commands = {
     h = await send(ada$, "revokeConsent", [consentId]);
     ok("consent revoked", h);
     record("Ada revokes consent", h);
-    const after = await wouldRevert(bayo$, "requestAccess", [consentId, "one more look"]);
-    ok(`Bayo asks again: ${after ? c.g(`REFUSED by the contract (${after})`) : c.r("accepted (should never happen)")}`);
-    record("Bayo requests after revocation", null, { refusedWith: after });
+    const after = await wouldRevert(ben$, "requestAccess", [consentId, "one more look"]);
+    ok(`Ben asks again: ${after ? c.g(`REFUSED by the contract (${after})`) : c.r("accepted (should never happen)")}`);
+    record("Ben requests after revocation", null, { refusedWith: after });
 
     run.finishedAt = new Date().toISOString();
     fs.writeFileSync(path.join(EVIDENCE_DIR, "testnet-run.json"), JSON.stringify(run, null, 2) + "\n");
-    console.log(c.b("\nNo single insider could read Ada's passport, and every access is on the record."));
+    console.log(c.b("\nOne officer alone could not open Ada's passport, and every request and approval is on the record."));
     console.log(c.d("Transactions saved to evidence/testnet-run.json. Commit and push that folder."));
   },
 };

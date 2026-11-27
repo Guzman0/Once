@@ -6,17 +6,17 @@
   "registerPlatformTx": "0xb617b6a9bd3d90102d194e77d2b0fbb8485fd21487e91e4a68a85341ffe086ce",
   "officers": [
     {
-      "name": "Amara (officer 0)",
+      "name": "Sarah (officer 0)",
       "evm": "0x7EF7F9a6fcD32DCD9cdDaDD523F6A8f9Dd103a5C",
       "qor": "qor10mmlnfhu6vkum8xa4h2j8a4gl8w3qwju0t9gg6"
     },
     {
-      "name": "Bayo (officer 1)",
+      "name": "Ben (officer 1)",
       "evm": "0xE2f46De6C304Bf0Ce0216cb916D2EA7c363ba019",
       "qor": "qor1ut6xmekrqjlsecppdju3d5h20smrhgqe3u8lyt"
     },
     {
-      "name": "Chidi (officer 2)",
+      "name": "Tom (officer 2)",
       "evm": "0x5C3dEfcfA2b19323DE1116764d8aEA8B42F9827f",
       "qor": "qor1ts77lnazkxfj8hs3zemymzh23dp0nqnl2yf7ju"
     }

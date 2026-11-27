@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;800&display=swap" rel="stylesheet" />
-  <script type="module" crossorigin src="./assets/index-Yqc0tM4t.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DNk9JpLh.css">
+  <script type="module" crossorigin src="./assets/index-BG6NeSi4.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BlIZ0SB5.css">
 </head>
 <body>
   <header class="masthead">
@@ -19,7 +19,7 @@
       <h1>Once</h1>
     </div>
     <p class="lede">Hand over your ID once. It stays sealed, and no single compliance officer can open it.</p>
-    <p class="meta">Post-quantum encryption (ML-KEM-1024) on QoreChain. <a href="#live">See the live testnet run</a> or <a href="https://github.com/Guzman0/once">read the code</a>.</p>
+    <p class="meta">Post-quantum encryption (ML-KEM-1024) on QoreChain. On this page the encryption is real; the officers' keys and the registry's rules run in your browser. <a href="#live">See the same flow on testnet</a>, <a href="#model">what is and isn't cryptographic</a>, or <a href="https://github.com/Guzman0/once">the code</a>.</p>
   </header>
 
   <div class="guide" role="status" aria-live="polite">
@@ -44,11 +44,15 @@
         </figcaption>
       </figure>
 
+      <label>Exchange asking for your ID
+        <select id="exchange"></select>
+      </label>
       <div class="actions">
         <button id="btn-seal" class="primary">Seal for Example Exchange</button>
       </div>
       <dl class="facts" id="seal-facts" hidden>
-        <div><dt>Shares</dt><dd>3, one sealed to each officer. Any 2 open it.</dd></div>
+        <div><dt>Sealed to</dt><dd id="fact-who"></dd></div>
+        <div><dt>Shares</dt><dd>3, one sealed to each officer. Any 2 rebuild the key; 1 cannot.</dd></div>
         <div><dt>Fingerprint</dt><dd class="mono" id="fact-hash"></dd></div>
         <div><dt>Parcel size</dt><dd id="fact-size"></dd></div>
       </dl>
@@ -63,10 +67,21 @@
         </label>
         <div class="actions">
           <button type="submit" class="primary" id="btn-consent">Grant consent</button>
-          <button type="button" id="btn-revoke" hidden>Revoke consent</button>
         </div>
         <p class="consent-state" id="consent-state"></p>
       </form>
+
+      <div class="access" id="access" hidden>
+        <h3>End access</h3>
+        <div class="actions">
+          <button type="button" id="btn-revoke">Revoke consent</button>
+          <button type="button" id="btn-expire">Skip past the end date</button>
+        </div>
+        <div class="limits">
+          <p><strong>What ending access does.</strong> The registry refuses every new request and approval for this document.</p>
+          <p><strong>What it cannot undo.</strong> A document an officer already opened, and the key they rebuilt to open it, stay on their device. Two officers who share their shares outside Once never touch the registry. Share the minimum, for the shortest time.</p>
+        </div>
+      </div>
     </section>
 
     <section class="office" aria-labelledby="office-title">
@@ -77,9 +92,9 @@
 
       <div class="panel">
         <h3>The bribed agent</h3>
-        <p>Someone pays Amara to copy Ada's passport. She tries on her own.</p>
+        <p>Someone pays Sarah to copy Ada's passport. She tries on her own.</p>
         <div class="actions">
-          <button id="btn-alone">Open it alone, as Amara</button>
+          <button id="btn-alone">Open it alone, as Sarah</button>
           <button id="btn-self">Approve her own request</button>
         </div>
       </div>
@@ -90,14 +105,14 @@
           <select id="reason"><option>Large withdrawal review</option><option>Sanctions screening</option><option>Fraud investigation</option></select>
         </label>
         <div class="actions">
-          <button id="btn-request">Request access, as Amara</button>
-          <button id="btn-approve">Approve, as Bayo</button>
-          <button id="btn-open" class="primary">Open the passport, as Amara</button>
+          <button id="btn-request">Request access, as Sarah</button>
+          <button id="btn-approve">Approve, as Ben</button>
+          <button id="btn-open" class="primary">Open the passport, as Sarah</button>
         </div>
       </div>
 
       <div class="opened" id="opened" hidden>
-        <img id="opened-img" alt="The passport as Amara sees it after approval" />
+        <img id="opened-img" alt="The passport as Sarah sees it after approval" />
       </div>
 
       <div class="stamps" id="stamps" aria-live="polite"></div>
@@ -106,11 +121,40 @@
 
   <section class="record" aria-labelledby="record-title">
     <h2 id="record-title">Ada's access record</h2>
-    <p class="hint">Every consent, request and approval, as the registry records it. Ada sees all of it.</p>
-    <table>
-      <thead><tr><th scope="col">Time</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Result</th></tr></thead>
-      <tbody id="ledger"><tr class="empty"><td colspan="4">Nothing yet. Seal the passport and grant consent to start.</td></tr></tbody>
-    </table>
+    <p class="hint">Rows recorded by the registry are what OnceRegistry stores on chain (simulated on this page). Rows recorded by an app happen on someone's device, so the chain cannot see them.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Time</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Result</th><th scope="col">Recorded by</th></tr></thead>
+      <tbody id="ledger"><tr class="empty"><td colspan="5">Nothing yet. Seal the passport and grant consent to start.</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section class="model" id="model" aria-labelledby="model-title">
+    <h2 id="model-title">What is cryptographic, and what isn't</h2>
+    <div class="model-cols">
+      <div>
+        <h3>Enforced by cryptography</h3>
+        <ul>
+          <li>The document is encrypted on Ada's device. The exchange stores ciphertext only.</li>
+          <li>The key is split 2-of-3 with Shamir secret sharing, and each share is sealed with ML-KEM-1024 to one officer. One officer's share cannot rebuild the key.</li>
+          <li>Every share and approval is bound to one document and one request, so it cannot be replayed elsewhere.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Enforced by the registry, for anyone who uses it</h3>
+        <ul>
+          <li>Consent, purpose and end date; revocation; one officer requests and a different officer approves.</li>
+          <li>This is a procedural control. Two officers who collude can exchange shares outside Once and never touch the registry.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Not provided</h3>
+        <ul>
+          <li>Threshold decryption. The approved officer rebuilds the whole key on her device, and could keep it.</li>
+          <li>Proof of opening. The chain records approvals, not who opened a document.</li>
+          <li>Taking back a document that was already opened.</li>
+        </ul>
+      </div>
+    </div>
   </section>
 
   <section class="live" id="live" aria-labelledby="live-title">
