@@ -204,7 +204,7 @@ const commands = {
     for (const f of files) {
       if (!fs.existsSync(f)) continue;
       const text = fs.readFileSync(f, "utf8");
-      for (const m of text.matchAll(/"(0x[0-9a-fA-F]{64})"/g)) evmHashes.add(m[1].toLowerCase());
+      for (const m of text.matchAll(/"(?:tx|deployTx|registerPlatformTx)": "(0x[0-9a-fA-F]{64})"/g)) evmHashes.add(m[1].toLowerCase());
     }
     const out = {};
     for (const h of evmHashes) {
