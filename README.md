@@ -9,7 +9,8 @@ Built for Build Before Q-Day, the QoreChain Developer Fest (Encrypted Apps).
 - **Live on QoreChain testnet:** OnceRegistry at [`0x7fCC5E7bea3aE992239F290468cD3D1B37756788`](https://explore.qore.network/address/0x7fCC5E7bea3aE992239F290468cD3D1B37756788) (`qorechain-diana`).
 - **Every track requirement mapped to its evidence, and the full live run with transaction links:** [JUDGES.md](JUDGES.md).
 - **The key moment:** a bribed compliance officer cannot open a passport alone, and cannot approve her own request ([refused on chain](JUDGES.md#the-live-run-27-nov-2026)).
-- **Try it offline in a minute:** `npm install && npm run demo`.
+- **Try it in your browser:** [guzman0.github.io/once](https://guzman0.github.io/once/). Real ML-KEM-1024 sealing and 2-of-3 splitting in the page; the registry's rules run locally, and the page links the same flow live on testnet.
+- **Or in a terminal, offline, in a minute:** `npm install && npm run demo`.
 
 ## The problem
 
@@ -84,7 +85,7 @@ What happens on chain:
 - [x] Tests (22) and offline demo
 - [x] Testnet scripts: key registration, scoped windows, deployment, live run
 - [x] Live run on QoreChain testnet (`qorechain-diana`) with transaction evidence
-- [ ] Web app: user dashboard and officer console
+- [x] Web app: Ada's side, the compliance desk and her access record (`web/`, built to `docs/`; run locally with `npm run web`)
 - [ ] Demo video
 
 ## Credits

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Once: KYC that no single insider can read</title>
+  <meta name="description" content="Hand over your ID once. It stays sealed, and no single compliance officer can open it. Built on QoreChain with post-quantum encryption." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23172540'/%3E%3Ccircle cx='20' cy='20' r='12' fill='none' stroke='%23a8834a' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="wordmark">
+      <svg class="seal-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" /><circle cx="20" cy="20" r="11" /><path d="M20 2v7M20 31v7M2 20h7M31 20h7" /></svg>
+      <h1>Once</h1>
+    </div>
+    <p class="lede">Hand over your ID once. It stays sealed, and no single compliance officer can open it.</p>
+    <p class="meta">Post-quantum encryption (ML-KEM-1024) on QoreChain. <a href="#live">See the live testnet run</a> or <a href="https://github.com/Guzman0/once">read the code</a>.</p>
+  </header>
+
+  <div class="guide" role="status" aria-live="polite">
+    <span class="guide-step" id="guide-step">Step 1 of 6</span>
+    <span id="guide-text">Seal Ada's passport for Example Exchange.</span>
+  </div>
+
+  <main class="desk">
+    <section class="holder" aria-labelledby="holder-title">
+      <h2 id="holder-title">Ada's side</h2>
+      <p class="hint">Everything here happens in the browser. The passport never leaves this page unencrypted.</p>
+
+      <figure class="doc" id="doc">
+        <canvas id="doc-canvas" width="640" height="420" aria-label="Ada's passport data page (demo)"></canvas>
+        <div class="doc-sealed" id="doc-sealed" hidden>
+          <p class="doc-sealed-title">Sealed</p>
+          <p class="cipher" id="cipher"></p>
+        </div>
+        <figcaption>
+          <span id="doc-caption">Specimen passport (demo data)</span>
+          <label class="upload">Use your own image <input type="file" id="upload" accept="image/*" /></label>
+        </figcaption>
+      </figure>
+
+      <div class="actions">
+        <button id="btn-seal" class="primary">Seal for Example Exchange</button>
+      </div>
+      <dl class="facts" id="seal-facts" hidden>
+        <div><dt>Shares</dt><dd>3, one sealed to each officer. Any 2 open it.</dd></div>
+        <div><dt>Fingerprint</dt><dd class="mono" id="fact-hash"></dd></div>
+        <div><dt>Parcel size</dt><dd id="fact-size"></dd></div>
+      </dl>
+
+      <form class="consent" id="consent" hidden>
+        <h3>Consent</h3>
+        <label>Purpose
+          <select id="purpose"><option>Account opening</option><option>Withdrawal limit increase</option><option>Annual review</option></select>
+        </label>
+        <label>For
+          <select id="days"><option value="90">90 days</option><option value="30">30 days</option><option value="365">1 year</option></select>
+        </label>
+        <div class="actions">
+          <button type="submit" class="primary" id="btn-consent">Grant consent</button>
+          <button type="button" id="btn-revoke" hidden>Revoke consent</button>
+        </div>
+        <p class="consent-state" id="consent-state"></p>
+      </form>
+    </section>
+
+    <section class="office" aria-labelledby="office-title">
+      <h2 id="office-title">Example Exchange compliance desk</h2>
+      <p class="hint">Three officers. Each holds one sealed share of the key. One share alone opens nothing.</p>
+
+      <ul class="officers" id="officers"></ul>
+
+      <div class="panel">
+        <h3>The bribed agent</h3>
+        <p>Someone pays Amara to copy Ada's passport. She tries on her own.</p>
+        <div class="actions">
+          <button id="btn-alone">Open it alone, as Amara</button>
+          <button id="btn-self">Approve her own request</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>A proper review</h3>
+        <label>Reason
+          <select id="reason"><option>Large withdrawal review</option><option>Sanctions screening</option><option>Fraud investigation</option></select>
+        </label>
+        <div class="actions">
+          <button id="btn-request">Request access, as Amara</button>
+          <button id="btn-approve">Approve, as Bayo</button>
+          <button id="btn-open" class="primary">Open the passport, as Amara</button>
+        </div>
+      </div>
+
+      <div class="opened" id="opened" hidden>
+        <img id="opened-img" alt="The passport as Amara sees it after approval" />
+      </div>
+
+      <div class="stamps" id="stamps" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <section class="record" aria-labelledby="record-title">
+    <h2 id="record-title">Ada's access record</h2>
+    <p class="hint">Every consent, request and approval, as the registry records it. Ada sees all of it.</p>
+    <table>
+      <thead><tr><th scope="col">Time</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Result</th></tr></thead>
+      <tbody id="ledger"><tr class="empty"><td colspan="4">Nothing yet. Seal the passport and grant consent to start.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="live" id="live" aria-labelledby="live-title">
+    <h2 id="live-title">The same flow, live on QoreChain testnet</h2>
+    <p class="hint">The demo above runs the registry's rules in your browser. Here is the real run on <code>qorechain-diana</code>, contract <a id="live-contract" href="#"></a>. Explorer links may need the explorer switched to Testnet.</p>
+    <ol class="live-steps" id="live-steps"></ol>
+  </section>
+
+  <footer class="foot">
+    <p>Once is an entry to Build Before Q-Day, QoreChain's developer fest (Encrypted Apps). MIT licensed. <a href="https://github.com/Guzman0/once">github.com/Guzman0/once</a></p>
+  </footer>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
