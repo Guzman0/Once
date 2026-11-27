@@ -6,17 +6,19 @@
 //   npm run live -- deploy    deploy OnceRegistry and register the exchange's three officers
 //   npm run live -- demo      the whole story on chain, with explorer links; writes evidence/testnet-run.json
 //   npm run live -- links     find the explorer (native-lane) hash of each EVM transaction in evidence/
+//   npm run live -- verify    check evidence/ against the chain; needs no accounts, anyone can run it
 //
 // The demo accounts' recovery phrases are kept in .once/ (never committed).
 
 import fs from "node:fs";
 import path from "node:path";
 import {
-  CHAIN_ID, EVIDENCE_DIR, REST, ROLES, evmProvider, balance, createAccounts, deployRegistry, ensureWindow, kemRegistered, link,
+  CHAIN_ID, EVIDENCE_DIR, REST, ROLES, artifact, evmProvider, balance, createAccounts, deployRegistry, ensureWindow, kemRegistered, link,
   loadAccounts, loadDeployment, openWindow, pqcRegistered, registerKemKey, registerPqcKey, registeredKemKey,
   registryAs, saveDeployment, send, sendQor, short, windowStatus, wouldRevert,
 } from "../lib/chain.mjs";
-import { createParcel, grantShare, openOwnShare, openWithGrant, decryptWithShares } from "../lib/once.mjs";
+import { createParcel, grantShare, openOwnShare, openWithGrant, decryptWithShares, parcelHash } from "../lib/once.mjs";
+import { fetchKemKey } from "@qorechain/sdk";
 
 const c = { b: (s) => `\x1b[1m${s}\x1b[0m`, g: (s) => `\x1b[32m${s}\x1b[0m`, r: (s) => `\x1b[31m${s}\x1b[0m`, d: (s) => `\x1b[2m${s}\x1b[0m`, y: (s) => `\x1b[33m${s}\x1b[0m` };
 const ok = (label, hash) => console.log(`   ${c.g("✓")} ${label}${hash ? `  ${c.d(link(hash))}` : ""}`);
@@ -196,7 +198,53 @@ const commands = {
     console.log(c.d("Transactions saved to evidence/testnet-run.json. Commit and push that folder."));
   },
 
-  // The explorer (explore.qore.network) looks transactions up by their native-lane
+  // Anyone can run this: it needs no accounts. It checks the evidence against the chain.
+  async verify() {
+    const d = JSON.parse(fs.readFileSync(path.join(EVIDENCE_DIR, "testnet-deployment.json"), "utf8"));
+    const run = JSON.parse(fs.readFileSync(path.join(EVIDENCE_DIR, "testnet-run.json"), "utf8"));
+    const setup = JSON.parse(fs.readFileSync(path.join(EVIDENCE_DIR, "testnet-setup.json"), "utf8"));
+    const sample = JSON.parse(fs.readFileSync(path.join(EVIDENCE_DIR, "sample-parcel.json"), "utf8"));
+    const provider = evmProvider();
+    let failures = 0;
+    const check = (okay, label, detail = "") => { console.log(`   ${okay ? c.g("✓") : c.r("✗")} ${label}${detail ? c.d(`  ${detail}`) : ""}`); if (!okay) failures++; };
+    const registry = d.registry.toLowerCase();
+
+    console.log(c.b(`Checking the evidence against ${CHAIN_ID}`));
+    const code = await provider.getCode(d.registry);
+    check(code.toLowerCase() === artifact().deployedBytecode.toLowerCase(), "deployed code matches contracts/OnceRegistry.sol as built here", d.registry);
+
+    const evmTxs = [["deploy", d.deployTx], ["register the exchange", d.registerPlatformTx], ...run.steps.filter((x) => x.tx?.startsWith("0x")).map((x) => [x.step, x.tx])];
+    for (const [label, hash] of evmTxs) {
+      const r = await provider.getTransactionReceipt(hash);
+      const target = (r?.to ?? r?.contractAddress ?? "").toLowerCase();
+      check(r?.status === 1 && target === registry, `EVM: ${label}`, r ? `block ${r.blockNumber}` : "not found");
+    }
+    const nativeTxs = [...setup.steps, ...run.steps.filter((x) => x.tx && !x.tx.startsWith("0x"))].map((x) => [x.step, x.tx]);
+    for (const [label, hash] of nativeTxs) {
+      const body = await (await fetch(`${REST}/cosmos/tx/v1beta1/txs/${hash}`)).json().catch(() => null);
+      const code = body?.tx_response?.code;
+      check(code === 0, `native: ${label}`, code === undefined ? "not found" : `height ${body.tx_response.height}`);
+    }
+    for (const o of d.officers) {
+      const k = await fetchKemKey({ rest: REST, address: o.qor }).catch(() => null);
+      check(Boolean(k?.found && k.key?.publicKey?.length === 1568), `${o.name.split(" ")[0]} has an ML-KEM-1024 key in the chain's registry`, o.qor);
+    }
+    const view = registryAs(null, d.registry);
+    const consentStep = run.steps.find((x) => x.consentId !== undefined);
+    const consent = await view.getConsent(consentStep.consentId);
+    check(consent.parcelHash.toLowerCase() === parcelHash(sample).toLowerCase(), "consent on chain is for evidence/sample-parcel.json (fingerprint matches)");
+    check(consent.revoked === true, "that consent is revoked on chain");
+    const approved = run.steps.find((x) => x.grantHash);
+    const req = await view.getRequest(approved.requestId);
+    check(req.status === 2n && req.requesterIndex === 0n && req.deciderIndex === 1n && req.grantHash.toLowerCase() === approved.grantHash.toLowerCase(),
+      `request #${approved.requestId}: made by officer 0, approved by officer 1, grant fingerprint matches`);
+    const lone = run.steps.find((x) => x.step.includes("alone"));
+    check((await view.getRequest(lone.requestId)).status === 1n, `request #${lone.requestId} (the self-approval attempt) was never approved`);
+
+    console.log(failures ? c.r(`\n${failures} check(s) failed.`) : c.g("\nEvery check passed."));
+    if (failures) process.exitCode = 1;
+  },
+
   // hash. An EVM transaction also has one: find it through the ethereum_tx event.
   async links() {
     const files = ["testnet-deployment.json", "testnet-run.json"].map((f) => path.join(EVIDENCE_DIR, f));
@@ -250,7 +298,7 @@ async function nativeHashOf(evmHash) {
 
 const cmd = process.argv[2] ?? "status";
 if (!commands[cmd]) {
-  console.error(`unknown command "${cmd}". Use: setup | status | prepare | deploy | demo | links`);
+  console.error(`unknown command "${cmd}". Use: setup | status | prepare | deploy | demo | links | verify`);
   process.exit(1);
 }
 commands[cmd]().then(() => process.exit(0)).catch((e) => {

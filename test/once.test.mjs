@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateSealKeys } from "@qorechain/qoreseal";
 import {
-  createParcel, parcelHash, openOwnShare, grantShare, openWithGrant, decryptWithShares, checkApproval, fromB64, toB64,
+  createParcel, parcelHash, openOwnShare, grantShare, openWithGrant, decryptWithShares, checkApproval, fromB64, toB64, MAX_DOC_BYTES,
 } from "../lib/once.mjs";
 
 const chainId = "qorechain-diana";
@@ -163,4 +163,51 @@ test("opening checks the registry's record of the request first", async () => {
   ];
   for (const [approval, err] of bad) await assert.rejects(openWithGrant({ ...args, approval }), err);
   assert.doesNotThrow(() => checkApproval({ ...good, parcel, officer: 0, from: 1, grant }));
+});
+
+// ---------- audit additions ----------
+
+test("all three shares together also open the document", async () => {
+  const { parcel } = await newParcel();
+  const shares = [0, 1, 2].map((i) => openOwnShare({ parcel, officer: i, keys: officers[i] }));
+  const doc = await decryptWithShares({ parcel, shares });
+  assert.deepEqual(doc.bytes, passport.bytes);
+});
+
+test("shares from two different documents never combine", async () => {
+  const a = await newParcel();
+  const b = await newParcel();
+  const mixed = [openOwnShare({ parcel: a.parcel, officer: 0, keys: officers[0] }), openOwnShare({ parcel: b.parcel, officer: 1, keys: officers[1] })];
+  await assert.rejects(decryptWithShares({ parcel: a.parcel, shares: mixed }), /did not open/);
+});
+
+test("a parcel moved to another chain or platform does not open", async () => {
+  const { parcel } = await newParcel();
+  for (const moved of [{ ...parcel, chainId: "qorechain-vladi" }, { ...parcel, platformId: "8" }]) {
+    assert.throws(() => openOwnShare({ parcel: moved, officer: 0, keys: officers[0] }));
+  }
+  const { grant } = grantShare({ parcel, requestId: 1, from: 1, fromKeys: officers[1], to: 0, toRecipient: officers[0] });
+  await assert.rejects(openWithGrant({ parcel: { ...parcel, chainId: "qorechain-vladi" }, requestId: 1, officer: 0, keys: officers[0], grant, from: 1 }));
+});
+
+test("a grant cannot be redirected to another officer", async () => {
+  const { parcel } = await newParcel();
+  const { grant } = grantShare({ parcel, requestId: 1, from: 1, fromKeys: officers[1], to: 0, toRecipient: officers[0] });
+  await assert.rejects(openWithGrant({ parcel, requestId: 1, officer: 2, keys: officers[2], grant, from: 1 }));
+});
+
+test("malformed envelopes, grants and keys are refused", async () => {
+  const { parcel } = await newParcel();
+  const broken = { ...parcel, shares: [toB64(new Uint8Array(40)), ...parcel.shares.slice(1)] };
+  assert.throws(() => openOwnShare({ parcel: broken, officer: 0, keys: officers[0] }));
+  await assert.rejects(openWithGrant({ parcel, requestId: 1, officer: 0, keys: officers[0], grant: toB64(new Uint8Array(64)), from: 1 }));
+  const badKey = [{ mlkemPublicKey: new Uint8Array(1568) }, mlkemOnly(officers[1]), mlkemOnly(officers[2])];
+  await assert.rejects(createParcel({ chainId, platformId: 0, officers: badKey, document: passport, mode: "mlkem" }));
+  await assert.rejects(createParcel({ chainId, platformId: 0, officers: officers.slice(0, 2), document: passport }), /exactly 3 officers/);
+  assert.throws(() => openOwnShare({ parcel: { ...parcel, once: 2 }, officer: 0, keys: officers[0] }), /not a Once parcel/);
+});
+
+test("documents over the size limit are refused", async () => {
+  const big = { name: "big.pdf", type: "application/pdf", bytes: new Uint8Array(MAX_DOC_BYTES + 1) };
+  await assert.rejects(createParcel({ chainId, platformId: 0, officers, document: big }), /larger than 10 MB/);
 });

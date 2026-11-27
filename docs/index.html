@@ -6,11 +6,8 @@
   <title>Once: KYC that no single insider can read</title>
   <meta name="description" content="Hand over your ID once. It stays sealed, and no single compliance officer can open it. Built on QoreChain with post-quantum encryption." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23172540'/%3E%3Ccircle cx='20' cy='20' r='12' fill='none' stroke='%23a8834a' stroke-width='3'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;800&display=swap" rel="stylesheet" />
-  <script type="module" crossorigin src="./assets/index-DNGP5ptO.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-M0EZ736Z.css">
+  <script type="module" crossorigin src="./assets/index-DJ5A5Z-R.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DEyhg_ll.css">
 </head>
 <body>
   <header class="masthead">
@@ -40,7 +37,7 @@
         </div>
         <figcaption>
           <span id="doc-caption">Specimen passport (demo data)</span>
-          <label class="upload">Use your own image <input type="file" id="upload" accept="image/*" /></label>
+          <label class="upload">Use your own image or PDF <input type="file" id="upload" accept="image/png,image/jpeg,image/webp,application/pdf" /></label>
         </figcaption>
       </figure>
 
@@ -87,6 +84,7 @@
     <section class="office" aria-labelledby="office-title">
       <h2 id="office-title">Example Exchange compliance desk</h2>
       <p class="hint">Three officers. Each holds one sealed share of the key. One share alone opens nothing.</p>
+      <p class="sim-note">Simulated in your browser: the officers' keys are generated here and the registry's rules run here. Nothing on this page is sent to a chain or a server.</p>
 
       <ul class="officers" id="officers"></ul>
 
@@ -101,12 +99,14 @@
 
       <div class="panel">
         <h3>A proper review</h3>
+        <p>Approving re-seals Ben's share to Sarah for this one request. Approve only a request you have checked: it gives Sarah what she needs to open the passport.</p>
         <label>Reason
           <select id="reason"><option>Large withdrawal review</option><option>Sanctions screening</option><option>Fraud investigation</option></select>
         </label>
         <div class="actions">
           <button id="btn-request">Request access, as Sarah</button>
           <button id="btn-approve">Approve, as Ben</button>
+          <button id="btn-deny">Deny, as Ben</button>
           <button id="btn-open" class="primary">Open the passport, as Sarah</button>
         </div>
       </div>
@@ -161,6 +161,7 @@
 
   <section class="live" id="live" aria-labelledby="live-title">
     <h2 id="live-title">The same flow, live on QoreChain testnet</h2>
+    <p class="chain-note">On chain: real transactions you can open in the explorer.</p>
     <p class="hint">The demo above runs the registry's rules in your browser. Here is the real run on <code>qorechain-diana</code>, contract <a id="live-contract" href="#"></a>. Explorer links may need the explorer switched to Testnet.</p>
     <ol class="live-steps" id="live-steps"></ol>
   </section>

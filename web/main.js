@@ -3,8 +3,14 @@
 // registry's rules run locally (sim.mjs); the same flow ran on QoreChain
 // testnet with on-chain keys and the real contract (see the live section).
 
+import "@fontsource/public-sans/400.css";
+import "@fontsource/public-sans/500.css";
+import "@fontsource/public-sans/600.css";
+import "@fontsource/public-sans/800.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import { generateSealKeys } from "@qorechain/qoreseal";
-import { createParcel, openOwnShare, grantShare, openWithGrant, decryptWithShares } from "../lib/once.mjs";
+import { createParcel, openOwnShare, grantShare, openWithGrant, decryptWithShares, MAX_DOC_BYTES } from "../lib/once.mjs";
 import { SimRegistry } from "./sim.mjs";
 import deployment from "../evidence/testnet-deployment.json";
 import run from "../evidence/testnet-run.json";
@@ -97,17 +103,44 @@ async function drawSpecimen() {
   return { name: "passport-specimen.png", type: "image/png", bytes: new Uint8Array(await blob.arrayBuffer()) };
 }
 
+const ACCEPTED = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
+
+// A file Ada picks stays in this page: it is read into memory, previewed on the
+// canvas (images) or described (PDFs), and only ever leaves the page encrypted.
 async function useUpload(file) {
+  const caption = $("doc-caption");
+  if (!ACCEPTED.includes(file.type)) {
+    caption.textContent = "Choose a PNG, JPEG, WebP or PDF file.";
+    return;
+  }
+  if (file.size === 0 || file.size > MAX_DOC_BYTES) {
+    caption.textContent = file.size === 0 ? "That file is empty." : `That file is over ${MAX_DOC_BYTES / 1024 / 1024} MB. Choose a smaller scan.`;
+    return;
+  }
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const img = await createImageBitmap(file);
   const c = $("doc-canvas");
   const g = c.getContext("2d");
   g.fillStyle = "#eef1ea";
   g.fillRect(0, 0, c.width, c.height);
-  const s = Math.min(c.width / img.width, c.height / img.height);
-  g.drawImage(img, (c.width - img.width * s) / 2, (c.height - img.height * s) / 2, img.width * s, img.height * s);
-  state.doc = { name: file.name, type: file.type || "image/png", bytes };
-  $("doc-caption").textContent = `${file.name}, stays in this page`;
+  if (file.type === "application/pdf") {
+    g.fillStyle = "#172540";
+    g.font = "600 22px 'Public Sans', sans-serif";
+    g.fillText("PDF document", 40, 190);
+    g.font = "400 16px 'Public Sans', sans-serif";
+    g.fillText(`${(file.size / 1024).toFixed(0)} KB. Its contents are not shown here.`, 40, 222);
+  } else {
+    try {
+      const img = await createImageBitmap(file);
+      const s = Math.min(c.width / img.width, c.height / img.height);
+      g.drawImage(img, (c.width - img.width * s) / 2, (c.height - img.height * s) / 2, img.width * s, img.height * s);
+      img.close();
+    } catch {
+      caption.textContent = "That image could not be read. Choose another file.";
+      return;
+    }
+  }
+  state.doc = { name: file.name.slice(0, 120), type: file.type, bytes };
+  caption.textContent = `${state.doc.name}, stays in this page`;
 }
 
 // ---------- the access record ----------
@@ -170,6 +203,7 @@ function render() {
   $("btn-self").disabled = !active;
   $("btn-request").disabled = s.consentId === null || (s.requestId !== null && !s.ended);
   $("btn-approve").disabled = !active || s.requestId === null || Boolean(s.grant);
+  $("btn-deny").disabled = !active || s.requestId === null || Boolean(s.grant);
   $("btn-open").disabled = !s.grant || s.opened || Boolean(s.ended);
 
   $("consent-state").textContent = s.consentId === null ? ""
@@ -300,6 +334,21 @@ function approve() {
   render();
 }
 
+function deny() {
+  const rid = state.requestId;
+  try {
+    reg.denyAccess(BEN, rid);
+  } catch (err) {
+    return refuse(err, BEN, `Tried to deny request #${rid}`);
+  }
+  state.requestId = null;
+  stamp("note", "Denied", `${BEN} denied request #${rid}. No share was handed over. ${SARAH} can file a new request.`);
+  log(REGISTRY, BEN, `Denied request #${rid}`, "Denied", false);
+  render();
+}
+
+let openedUrl = null;
+
 async function openDoc() {
   const rid = state.requestId;
   // Sarah's app checks the registry's record first: approved, by Ben, for her, consent active.
@@ -307,7 +356,15 @@ async function openDoc() {
   const doc = await openWithGrant({
     parcel: state.parcel, requestId: rid, officer: 0, keys: DESK.keys[0], grant: state.grant, from: 1, approval,
   });
-  $("opened-img").src = URL.createObjectURL(new Blob([doc.bytes], { type: doc.type }));
+  if (openedUrl) URL.revokeObjectURL(openedUrl);
+  if (doc.type === "application/pdf") {
+    openedUrl = null;
+    $("opened-img").removeAttribute("src");
+    $("opened-img").alt = `${doc.name} opened (${doc.bytes.length} bytes). PDFs are not previewed here.`;
+  } else {
+    openedUrl = URL.createObjectURL(new Blob([doc.bytes], { type: doc.type }));
+    $("opened-img").src = openedUrl;
+  }
   $("opened").hidden = false;
   state.opened = true;
   stamp("approved", "Opened", "Two shares from two officers, for one request on Ada's record.");
@@ -328,6 +385,8 @@ function endAccess(kind) {
   state.ended = kind;
   state.requestId = null;
   $("opened").hidden = true;
+  if (openedUrl) { URL.revokeObjectURL(openedUrl); openedUrl = null; }
+  $("opened-img").removeAttribute("src");
   render();
 }
 
@@ -379,5 +438,6 @@ $("btn-alone").addEventListener("click", openAlone);
 $("btn-self").addEventListener("click", selfApprove);
 $("btn-request").addEventListener("click", request);
 $("btn-approve").addEventListener("click", approve);
+$("btn-deny").addEventListener("click", deny);
 $("btn-open").addEventListener("click", openDoc);
 render();

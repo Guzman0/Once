@@ -164,3 +164,42 @@ test("a decided request cannot be decided again, so an approval cannot be overwr
   await reverts(o2, "denyAccess", [rid], "AlreadyDecided");
   assert.equal((await registry.getRequest(rid)).grantHash, H(0x77));
 });
+
+test("an outsider cannot deny a request", async () => {
+  const cid = await freshConsent();
+  const rid = await freshRequest(cid, o0);
+  await reverts(stranger, "denyAccess", [rid], "NotOfficer");
+});
+
+test("consent that ends while a request is pending blocks its approval", async () => {
+  const cid = await freshConsent(1);
+  const rid = await freshRequest(cid, o0);
+  await warp(DAY + 1);
+  await reverts(o1, "approveAccess", [rid, H(1)], "ConsentInactive");
+});
+
+test("officers must be real, distinct addresses", async () => {
+  await reverts(admin, "registerPlatform", ["Bad", [o0.address, o1.address, "0x0000000000000000000000000000000000000000"]], "ZeroAddress");
+  await reverts(admin, "registerPlatform", ["Bad", [o0.address, o1.address, o0.address]], "DuplicateOfficer");
+});
+
+test("consent stays tied to its parcel fingerprint after revocation", async () => {
+  const cid = await freshConsent();
+  await (await as(user).revokeConsent(cid)).wait();
+  const c = await registry.getConsent(cid);
+  assert.equal(c.parcelHash, H(0xabc));
+  assert.equal(c.revoked, true);
+});
+
+test("gas used by each action (for the record)", async () => {
+  const cid = await freshConsent();
+  const gas = {};
+  const exp = (await now()) + 30 * DAY;
+  gas.grantConsent = (await (await as(user).grantConsent(0, H(0xdef), "account opening", exp)).wait()).gasUsed;
+  gas.requestAccess = (await (await as(o0).requestAccess(cid, "large withdrawal review")).wait()).gasUsed;
+  const rid = (await registry.requestCount()) - 1n;
+  gas.approveAccess = (await (await as(o1).approveAccess(rid, H(0x99))).wait()).gasUsed;
+  gas.revokeConsent = (await (await as(user).revokeConsent(cid)).wait()).gasUsed;
+  for (const v of Object.values(gas)) assert.ok(v < 300000n);
+  console.log("# gas", JSON.stringify(Object.fromEntries(Object.entries(gas).map(([k, v]) => [k, Number(v)]))));
+});

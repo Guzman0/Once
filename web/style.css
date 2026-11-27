@@ -94,6 +94,15 @@ h1 {
 h2 { margin: 0 0 0.25rem; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; }
 h3 { margin: 0 0 0.5rem; font-size: 1.05rem; font-weight: 700; }
 .hint { margin: 0 0 1.25rem; color: var(--ink-soft); max-width: 60ch; }
+.sim-note, .chain-note {
+  margin: -0.5rem 0 1.25rem;
+  padding: 0.5rem 0.75rem;
+  max-width: 60ch;
+  font-size: 0.9rem;
+  border-left: 4px solid var(--foil);
+  background: rgba(168, 131, 74, 0.1);
+}
+.chain-note { border-left-color: var(--pass); background: rgba(45, 106, 79, 0.1); margin-top: 0.5rem; }
 .holder .hint { color: #b9c4d6; }
 
 /* the document */

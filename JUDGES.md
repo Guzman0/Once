@@ -4,6 +4,33 @@
 
 Explorer links open on `explore.qore.network`; switch the explorer to **Testnet** if a link shows nothing. The explorer looks transactions up by their native QoreChain hash, so EVM transactions are linked by theirs; the table shows the EVM (`0x`) hash as the link text. The mapping is in [`evidence/explorer-links.json`](evidence/explorer-links.json). The contract link opens its deployment transaction.
 
+**Live app:** [once-kyc.netlify.app](https://once-kyc.netlify.app/). **Demo video:** link coming before submission. **Check the evidence yourself:** `npm install && npm run live -- verify` (no accounts needed).
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Ada["Ada's device"]
+    D[ID document] -->|AES-256-GCM, fresh key| C[Ciphertext]
+    K[Document key] -->|Shamir 2-of-3| S1[Share 1]
+    K --> S2[Share 2]
+    K --> S3[Share 3]
+  end
+  S1 -->|QoreSeal, ML-KEM-1024| Sarah
+  S2 -->|QoreSeal, ML-KEM-1024| Ben
+  S3 -->|QoreSeal, ML-KEM-1024| Tom
+  C --> X[(Exchange stores the parcel)]
+  subgraph Chain["QoreChain: OnceRegistry"]
+    R1[Consent: platform, parcel fingerprint, purpose, end date]
+    R2[Request by Sarah]
+    R3[Approval by a different officer + grant fingerprint]
+  end
+  Ben -->|re-seals his share to Sarah for one request| Sarah
+  Sarah -->|2 shares rebuild the key| Open[Document opens on Sarah's device]
+```
+
+One share cannot rebuild the key (cryptography). The registry refuses self-approval and anything after revocation or the end date (contract). Officers' ML-KEM-1024 keys are read from QoreChain's key registry.
+
 ## Two minutes
 
 1. Read the problem: [README](README.md#the-problem). Bribed insiders, not hackers, leaked customers' passport scans at a major exchange in 2025.

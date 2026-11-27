@@ -23,14 +23,19 @@ export function compile() {
       optimizer: { enabled: true, runs: 200 },
       viaIR: true,
       evmVersion: "paris",
-      outputSelection: { "*": { "*": ["abi", "evm.bytecode.object"] } },
+      outputSelection: { "*": { "*": ["abi", "evm.bytecode.object", "evm.deployedBytecode.object"] } },
     },
   };
   const out = JSON.parse(solc.compile(JSON.stringify(input)));
   const errors = (out.errors ?? []).filter((e) => e.severity === "error");
+  const warnings = (out.errors ?? []).filter((e) => e.severity !== "error");
+  if (warnings.length) console.warn(warnings.map((w) => w.formattedMessage).join("\n"));
   if (errors.length) throw new Error(errors.map((e) => e.formattedMessage).join("\n"));
   const c = out.contracts["OnceRegistry.sol"].OnceRegistry;
-  const artifact = { contractName: "OnceRegistry", compiler: solc.version(), abi: c.abi, bytecode: "0x" + c.evm.bytecode.object };
+  const artifact = {
+    contractName: "OnceRegistry", compiler: solc.version(), abi: c.abi,
+    bytecode: "0x" + c.evm.bytecode.object, deployedBytecode: "0x" + c.evm.deployedBytecode.object,
+  };
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(artifact, null, 2) + "\n");
   return artifact;

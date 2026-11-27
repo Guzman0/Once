@@ -12,6 +12,8 @@ Built for Build Before Q-Day, the QoreChain Developer Fest (Encrypted Apps).
 - **What is and isn't cryptographic:** [Security model](#security-model). Once uses Shamir 2-of-3 key splitting, not threshold decryption, and says exactly what that does and does not protect.
 - **Try it in your browser:** [once-kyc.netlify.app](https://once-kyc.netlify.app/). The encryption and the 2-of-3 split are real; the officers' keys are generated in the page and the registry's rules run locally. The page links the same flow live on testnet.
 - **Or in a terminal, offline, in a minute:** `npm install && npm run demo`.
+- **Check the evidence yourself:** `npm run live -- verify` compares the deployed contract with this source and checks every recorded transaction on chain.
+- **Audit record:** [AUDIT.md](AUDIT.md) lists what was checked, how, and what was fixed.
 
 ## The problem
 
@@ -34,7 +36,7 @@ Requires Node.js 20 or newer.
 ```sh
 npm install
 npm run demo   # the whole story: sealing, consent, a bribed agent refused, a 2-officer review, revocation
-npm test       # 31 tests: cryptography and contract
+npm test       # 42 tests: cryptography and contract
 ```
 
 The demo uses the real cryptography and the real contract, on an in-memory EVM.
@@ -51,6 +53,7 @@ npm run live -- prepare   # funds the others; registers ML-DSA-87 keys; officers
 npm run live -- deploy    # deploys OnceRegistry and registers the exchange's three officers
 npm run live -- demo      # the whole story on chain, with explorer links
 npm run live -- status    # balances, keys and windows at any time
+npm run live -- verify    # anyone: checks the deployed code and every evidence transaction on chain (no accounts needed)
 ```
 
 What happens on chain:
@@ -59,7 +62,7 @@ What happens on chain:
 - The contract calls (consent, requests, approvals, revocation) are EVM transactions and are signed with classical secp256k1, as all EVM-lane transactions are; the explorer marks them "not quantum-safe". What bounds them is the post-quantum-authorized window each runs in (see [SECURITY.md](SECURITY.md#signatures-on-chain)).
 - Each officer publishes an ML-KEM-1024 key in QoreChain's key registry. Ada reads those keys from the chain and seals to them; she never takes a key from the officers directly.
 - Ada's and the officers' EVM windows are scoped to the OnceRegistry address, so their accounts cannot send EVM transactions anywhere else.
-- The transactions are saved to `evidence/testnet-run.json` and `evidence/testnet-deployment.json`, and a sample sealed parcel to `evidence/sample-parcel.json`.
+- The transactions are saved to `evidence/testnet-run.json` and `evidence/testnet-deployment.json`, and the sealed parcel Ada consented to in `evidence/sample-parcel.json`. That parcel predates the `mode` field: it was sealed with ML-KEM-1024 alone, and its fingerprint matches the consent on chain (`verify` checks this).
 
 ## How it is built
 
@@ -86,7 +89,7 @@ The full model, with the threat model and contract notes, is in [SECURITY.md](SE
 - [x] Consent registry contract
 - [x] Two-officer access flow (request plus approval by a different officer), recorded on chain
 - [x] Attack demo: a single officer cannot open a file
-- [x] Tests (31) and offline demo
+- [x] Tests (42) and offline demo
 - [x] Hardening from an external review: explicit sealing mode, distinct officer keys, duplicate-share and approval checks before opening
 - [x] Testnet scripts: key registration, scoped windows, deployment, live run
 - [x] Live run on QoreChain testnet (`qorechain-diana`) with transaction evidence

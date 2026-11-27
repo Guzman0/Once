@@ -42,15 +42,31 @@ There is no key server or release service. Shares move directly between officers
 - **Taking back an opened document.** Revocation and the end date stop new requests and approvals only.
 - **Hidden metadata.** Who consented to which platform, and who asked and approved when, is public. Documents and their contents never touch the chain.
 - **Protection from a compromised officer device**, or from a platform that saves a document after two officers open it.
+- **Protection inside a compromised browser.** Malicious extensions or a compromised browser can read what the page reads. JavaScript cannot guarantee memory is wiped: Once overwrites keys and shares when it is done with them, including when something fails, but copies the engine makes are outside its control.
+
+## The web page
+
+- No third-party requests: fonts are bundled, and no analytics or trackers are loaded. A browser test confirms every request during a full run goes to the page's own origin.
+- A Content-Security-Policy (`web/public/_headers`, served by Netlify) allows scripts, styles and fonts from the page's own origin only, and no outgoing connections.
+- Nothing is stored in localStorage, sessionStorage, IndexedDB or cookies, and nothing is logged to the console.
+- Uploads: PNG, JPEG, WebP or PDF, up to 10 MB, read into memory only. File names are shown as text, never as HTML. PDFs are not rendered.
+- No source maps are published.
+
+## Keys and officers over time
+
+- The contract fixes a platform's three officers at registration; it has no way to change them. A new set of officers means a new platform registration and new consents.
+- An officer who replaces her ML-KEM-1024 key on chain cannot open shares sealed to the old key unless she keeps it. Parcels are not re-sealed automatically.
 
 ## Contract notes (`contracts/OnceRegistry.sol`)
 
-- **Open registration.** Anyone can call `registerPlatform`; names are not unique. A real deployment would need an allow-list or verified platform identities. The demo registers one platform.
+- **Open registration.** Anyone can call `registerPlatform`; names are not unique and are not verified business identities. The admin may list itself as one of the officers. A real deployment would need an allow-list or verified platform identities. The demo registers one platform.
+- **Strings.** `purpose` and `reason` have no length limit or minimum; the caller pays for long strings in gas.
 - **Several consents per parcel and platform are allowed**, on purpose: a user can consent again after revoking. Each consent has its own id, record and end date.
 - **Error naming.** An officer who tries to approve **or deny** her own request gets `SelfApproval`; the deployed contract uses that one name for both.
 - **Bounds.** Approvals must come within `REQUEST_TTL` (one day). Consent end dates have no maximum.
 - **No external calls**, so no reentrancy surface. Every state change emits an event: `PlatformRegistered`, `ConsentGranted`, `ConsentRevoked`, `AccessRequested`, `AccessApproved`, `AccessDenied`.
-- The deployed contract is at `0x7fCC5E7bea3aE992239F290468cD3D1B37756788` on `qorechain-diana`; its source has not been verified on the explorer.
+- The deployed contract is at `0x7fCC5E7bea3aE992239F290468cD3D1B37756788` on `qorechain-diana`. Its source has not been verified on the explorer; instead, `npm run live -- verify` compares the code deployed there with `contracts/OnceRegistry.sol` as built from this repository, and checks every evidence transaction. It needs no accounts.
+- Gas measured in the tests: consent about 153,000, request about 182,000, approval about 95,000 (95,000 on testnet too), revocation about 35,000; deployment about 1.4 million on testnet.
 
 ## The two demos
 
@@ -59,4 +75,4 @@ There is no key server or release service. Shares move directly between officers
 
 ## Tested
 
-`npm test` (31 tests) covers: one officer alone, an outsider, self-approval and self-denial, decided requests, revoked and ended consent, late approvals, replayed and swapped grants, tampered parcels, duplicate keys, duplicate shares, mode mismatches and missing X25519 keys, and each check made before opening.
+`npm test` (42 tests: offline, on the real cryptography and the real contract in an in-memory EVM) covers: one officer alone, an outsider, self-approval and self-denial, decided requests, revoked and ended consent, late approvals, replayed and swapped grants, tampered parcels, duplicate keys, duplicate shares, mode mismatches and missing X25519 keys, each check made before opening, all three two-share pairs and all three shares, shares from different documents, parcels moved to another chain or platform, grants redirected to another officer, malformed envelopes, grants and keys, oversized documents, outsiders deciding, consent ending while a request is pending, and zero or duplicate officer addresses.
