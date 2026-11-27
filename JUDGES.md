@@ -1,0 +1,50 @@
+# Once: notes for judges
+
+**Track:** Encrypted Apps. **Network:** QoreChain testnet `qorechain-diana`. **Contract:** OnceRegistry at [`0x7fCC5E7bea3aE992239F290468cD3D1B37756788`](https://explore.qore.network/address/0x7fCC5E7bea3aE992239F290468cD3D1B37756788).
+
+Explorer links open on `explore.qore.network`; switch the explorer to **Testnet** if a link shows nothing.
+
+## Two minutes
+
+1. Read the problem: [README](README.md#the-problem). Bribed insiders, not hackers, leaked customers' passport scans at a major exchange in 2025.
+2. Watch the bribed agent fail, on chain: [`evidence/testnet-run.json`](evidence/testnet-run.json), steps 5 and 6 below.
+3. Run it yourself, offline, in under a minute: `npm install && npm run demo`, then `npm test` (22 tests).
+
+## Track requirements, with evidence
+
+| Requirement | How Once meets it | Evidence |
+|---|---|---|
+| **ML-KEM-1024 encryption** | Each of the three key shares of a document is sealed with QoreSeal to one officer's ML-KEM-1024 key. Approvals re-seal a share to the requesting officer the same way. | [`lib/once.mjs`](lib/once.mjs) (`createParcel`, `grantShare`); a real sealed parcel from the live run: [`evidence/sample-parcel.json`](evidence/sample-parcel.json) |
+| **Registered recipient keys** | The three officers publish their ML-KEM-1024 keys in QoreChain's key registry. Ada reads the keys from the chain (`fetchKemKey`) and seals to them; she never receives a key from the officers directly. | Registrations: [Amara](https://explore.qore.network/tx/CB9B52927D0AE6845F78987F51220BCA088EE917D4984733861081D58C7C17FB), [Bayo](https://explore.qore.network/tx/62CE253387A62DD930E3F6298C33BA470187B3913ECBAF80C2C63982F9A64E0A), [Chidi](https://explore.qore.network/tx/75B83507DAC6FE70AF67DC91EEAAB6B6D22DC80DE9FAECF6C86AE15853C86BFF); code: [`lib/chain.mjs`](lib/chain.mjs) (`registerKemKey`, `registeredKemKey`) |
+| **ML-DSA key binding** | Every account first registers its ML-DSA-87 key with a proof of possession. Each officer's ML-KEM-1024 key is then published by a hybrid-signed transaction (secp256k1 + ML-DSA-87), so the encryption key is bound to the account's post-quantum signing key by the chain itself. | ML-DSA-87 registrations: [Ada](https://explore.qore.network/tx/44E59614468703F4353147A92E1F9799A745C692BE49D58E92846CDAC3FCFDB9), [Amara](https://explore.qore.network/tx/4EEEFDD505A2A91001C2CE2C77D3DF4FDAC1CEBD0890C0F35BCACEF21E711F63), [Bayo](https://explore.qore.network/tx/5AA79D8F0B53E67C8549F23BF3E9555CF9D90B6250DA757FE3011AED6ACEC082), [Chidi](https://explore.qore.network/tx/E462D3C44158ED05C21F20991A461592C647B10F5FC845A1EE5E25F40CC35BBD); all in [`evidence/testnet-setup.json`](evidence/testnet-setup.json) |
+| **Client-side encryption and decryption** | The document is encrypted on the user's device (AES-256-GCM under a fresh key, split 2-of-3); officers open shares and the document on their own devices. Only fingerprints go on chain. The parcel holds no readable personal data, which a test checks. | [`lib/once.mjs`](lib/once.mjs); test "the parcel holds no readable personal data" in [`test/once.test.mjs`](test/once.test.mjs) |
+
+## The live run (27 Nov 2026)
+
+| # | Step | Transaction |
+|---|---|---|
+| 1 | OnceRegistry deployed | [0x21f708b1…](https://explore.qore.network/tx/0x21f708b1060da9d8b91ecc78e58fe4b111d4441ff734ca0d356c08e5d13ab39a) |
+| 2 | Example Exchange registers its three officers | [0xb617b6a9…](https://explore.qore.network/tx/0xb617b6a9bd3d90102d194e77d2b0fbb8485fd21487e91e4a68a85341ffe086ce) |
+| 3 | Ada, Amara and Bayo open EVM windows **scoped to OnceRegistry only** (hybrid-signed) | [Ada](https://explore.qore.network/tx/EF0721C46F41A19263733B8F9039E2F902447DE4689436F448F42C0C07DC1E64), [Amara](https://explore.qore.network/tx/19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E), [Bayo](https://explore.qore.network/tx/1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058) |
+| 4 | Ada seals her passport to the officers' on-chain keys and grants consent: "account opening", 90 days | [0x42226b96…](https://explore.qore.network/tx/0x42226b96e61df98b0675e457ebeb701654197ca4cae912ba7c4640fecdfa5a95) |
+| 5 | **The bribed agent.** Amara, alone, cannot rebuild the key from her one share. She files request #0 "quick look"… | [0xf032f0cf…](https://explore.qore.network/tx/0xf032f0cfe62088ffce1ed86e287f0ec434df0c1086c5e59eab794daa630bfaa8) |
+| 6 | …and tries to approve it herself: **refused by the contract (`SelfApproval`)**. Request #0 stays unapproved, in public. | no transaction (refused) |
+| 7 | A real review: Amara files request #1 "large withdrawal review" | [0xcfe2c39d…](https://explore.qore.network/tx/0xcfe2c39d50999ddfe24eb65e67bc6b4e58ef14b797b51fc7d1cbc490dfb7f008) |
+| 8 | Bayo re-seals his share to Amara for request #1 only and records its fingerprint; Amara opens the passport | [0xe370bbbc…](https://explore.qore.network/tx/0xe370bbbcf26419483e0a7fe199b389e989ef4f557fd593eab076a447319ebed3) |
+| 9 | Ada revokes consent | [0xb3335b7d…](https://explore.qore.network/tx/0xb3335b7d942a807b56156f81561b14d0c26c324b790b3fa83275537e1e2af1e0) |
+| 10 | Bayo asks again: **refused by the contract (`ConsentInactive`)** | no transaction (refused) |
+
+Machine-readable: [`evidence/testnet-deployment.json`](evidence/testnet-deployment.json), [`evidence/testnet-run.json`](evidence/testnet-run.json), [`evidence/testnet-setup.json`](evidence/testnet-setup.json).
+
+## What is new here
+
+- **Threshold access to sealed data.** QoreSeal seals to recipients; Once splits the document key 2-of-3 so that no single recipient can open anything, and makes every opening need a second officer.
+- **Grants bound to one request.** An approval re-seals a share for one requester, one document and one request (bound with AAD), and its fingerprint is recorded on chain, so an approval cannot be reused or swapped.
+- **Consent, purpose and expiry on chain,** with revocation enforced by the contract.
+- **Scoped windows.** Users' and officers' EVM windows admit transactions to OnceRegistry only.
+
+## Honest limits
+
+- Two officers who collude can open a document, and an officer can keep a copy of a document they were allowed to open. Once removes the single point of failure and makes every access public; it cannot make an authorised reader forget.
+- Who granted consent to which platform, and when, is public metadata. Documents and their contents never touch the chain.
+- The demo uses five generated testnet accounts, and its "passport" is demo text.

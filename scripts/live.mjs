@@ -48,32 +48,38 @@ const commands = {
   async prepare() {
     const a = await loadAccounts();
     const admin = a.admin;
+    const setup = { network: CHAIN_ID, at: new Date().toISOString(), steps: [] };
+    const note = (step, hash) => { if (hash) setup.steps.push({ step, tx: hash, link: link(hash) }); return hash; };
     if ((await balance(admin.qor)) < FUND_QOR * 4 + 5) {
       throw new Error(`the admin needs at least ${FUND_QOR * 4 + 5} QOR: paste ${admin.qor} into https://dashboard.qorechain.io/faucet`);
     }
     console.log(c.b("1. ML-DSA-87 signing keys (with proof of possession)"));
-    if (!(await pqcRegistered(admin))) ok("Exchange admin", await registerPqcKey(admin));
+    if (!(await pqcRegistered(admin))) ok("Exchange admin", note("admin registers ML-DSA-87", await registerPqcKey(admin)));
     else ok("Exchange admin (already)");
 
     console.log(c.b("2. Fund the other accounts from the admin (hybrid-signed transfers)"));
     for (const r of ROLES.filter((r) => r.key !== "admin")) {
       if ((await balance(a[r.key].qor)) >= FUND_QOR / 2) { ok(`${r.name} (already funded)`); continue; }
-      ok(`${FUND_QOR} QOR to ${r.name}`, await sendQor(admin, a[r.key].qor, FUND_QOR));
+      ok(`${FUND_QOR} QOR to ${r.name}`, note(`admin funds ${r.key}`, await sendQor(admin, a[r.key].qor, FUND_QOR)));
     }
     for (const r of ROLES.filter((r) => r.key !== "admin")) {
-      if (!(await pqcRegistered(a[r.key]))) ok(`${r.name} registers ML-DSA-87`, await registerPqcKey(a[r.key]));
+      if (!(await pqcRegistered(a[r.key]))) ok(`${r.name} registers ML-DSA-87`, note(`${r.key} registers ML-DSA-87`, await registerPqcKey(a[r.key])));
       else ok(`${r.name} ML-DSA-87 (already)`);
     }
 
     console.log(c.b("3. Officers publish their ML-KEM-1024 encryption keys"));
     for (const r of ROLES.filter((r) => r.officer !== null)) {
-      if (!(await kemRegistered(a[r.key]))) ok(`${r.name}`, await registerKemKey(a[r.key]));
+      if (!(await kemRegistered(a[r.key]))) ok(`${r.name}`, note(`${r.key} publishes ML-KEM-1024`, await registerKemKey(a[r.key])));
       else ok(`${r.name} (already)`);
     }
 
     console.log(c.b("4. EVM window for the admin's deployment"));
-    const h = await ensureWindow(admin, 3);
+    const h = note("admin opens an EVM window", await ensureWindow(admin, 3));
     ok(h ? "window opened" : "window already live", h);
+    if (setup.steps.length) {
+      fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
+      fs.writeFileSync(path.join(EVIDENCE_DIR, "testnet-setup.json"), JSON.stringify(setup, null, 2) + "\n");
+    }
     console.log(`\nReady. Next:  ${c.b("npm run live -- deploy")}`);
   },
 

@@ -4,7 +4,12 @@
 
 Built for Build Before Q-Day, the QoreChain Developer Fest (Encrypted Apps).
 
-> Work in progress. The cryptography, the contract, an offline demo and the testnet scripts are done. The live testnet run and the web app are next.
+## Judges start here
+
+- **Live on QoreChain testnet:** OnceRegistry at [`0x7fCC5E7bea3aE992239F290468cD3D1B37756788`](https://explore.qore.network/address/0x7fCC5E7bea3aE992239F290468cD3D1B37756788) (`qorechain-diana`).
+- **Every track requirement mapped to its evidence, and the full live run with transaction links:** [JUDGES.md](JUDGES.md).
+- **The key moment:** a bribed compliance officer cannot open a passport alone, and cannot approve her own request ([refused on chain](JUDGES.md#the-live-run-27-nov-2026)).
+- **Try it offline in a minute:** `npm install && npm run demo`.
 
 ## The problem
 
@@ -78,7 +83,7 @@ What happens on chain:
 - [x] Attack demo: a single officer cannot open a file
 - [x] Tests (22) and offline demo
 - [x] Testnet scripts: key registration, scoped windows, deployment, live run
-- [ ] Live run on QoreChain testnet (`qorechain-diana`) with transaction evidence
+- [x] Live run on QoreChain testnet (`qorechain-diana`) with transaction evidence
 - [ ] Web app: user dashboard and officer console
 - [ ] Demo video
 
