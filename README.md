@@ -94,7 +94,7 @@ What happens on chain:
 - [shamir-secret-sharing](https://github.com/privy-io/shamir-secret-sharing) (Apache-2.0) for the 2-of-3 split.
 - [@noble/ciphers](https://github.com/paulmillr/noble-ciphers) and [@noble/hashes](https://github.com/paulmillr/noble-hashes) (MIT) for AES-256-GCM and SHA-256.
 - QoreChain's [Build Before Q-Day workshops](https://github.com/qorechain/build-before-qday) for the patterns this builds on.
-- Built with the help of Claude (Anthropic) as an AI coding assistant.
+- Built with the help of Claude (Anthropic) as an AI coding assistant; see [AI_USAGE.md](AI_USAGE.md).
 
 ## Licence
 
