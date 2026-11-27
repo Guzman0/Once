@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  CHAIN_ID, EVIDENCE_DIR, REST, ROLES, balance, createAccounts, deployRegistry, ensureWindow, kemRegistered, link,
+  CHAIN_ID, EVIDENCE_DIR, REST, ROLES, evmProvider, balance, createAccounts, deployRegistry, ensureWindow, kemRegistered, link,
   loadAccounts, loadDeployment, openWindow, pqcRegistered, registerKemKey, registerPqcKey, registeredKemKey,
   registryAs, saveDeployment, send, sendQor, short, windowStatus, wouldRevert,
 } from "../lib/chain.mjs";
@@ -231,6 +231,20 @@ async function nativeHashOf(evmHash) {
       if (hash) return hash;
     } catch { /* try the next form */ }
   }
+  // Fallback: find the EVM transaction's block, then the native transaction in it
+  // whose events mention the EVM hash.
+  try {
+    const receipt = await evmProvider().getTransactionReceipt(evmHash);
+    if (!receipt) return null;
+    const r = await fetch(`${REST}/cosmos/tx/v1beta1/txs/block/${receipt.blockNumber}`);
+    if (r.ok) {
+      const body = await r.json();
+      const hit = (body.tx_responses ?? []).find((t) => JSON.stringify(t).toLowerCase().includes(evmHash.slice(2)));
+      if (hit?.txhash) return hit.txhash;
+    }
+    const block = await (await fetch(`${REST}/cosmos/base/tendermint/v1beta1/blocks/${receipt.blockNumber}`)).json();
+    console.log(c.d(`   (block ${receipt.blockNumber} has ${block?.block?.data?.txs?.length ?? "?"} txs; the explorer's block page lists them)`));
+  } catch { /* not found */ }
   return null;
 }
 
