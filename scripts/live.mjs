@@ -5,13 +5,14 @@
 //   npm run live -- prepare   fund the accounts, register ML-DSA-87 and ML-KEM-1024 keys, open EVM windows
 //   npm run live -- deploy    deploy OnceRegistry and register the exchange's three officers
 //   npm run live -- demo      the whole story on chain, with explorer links; writes evidence/testnet-run.json
+//   npm run live -- links     find the explorer (native-lane) hash of each EVM transaction in evidence/
 //
 // The demo accounts' recovery phrases are kept in .once/ (never committed).
 
 import fs from "node:fs";
 import path from "node:path";
 import {
-  CHAIN_ID, EVIDENCE_DIR, ROLES, balance, createAccounts, deployRegistry, ensureWindow, kemRegistered, link,
+  CHAIN_ID, EVIDENCE_DIR, REST, ROLES, balance, createAccounts, deployRegistry, ensureWindow, kemRegistered, link,
   loadAccounts, loadDeployment, openWindow, pqcRegistered, registerKemKey, registerPqcKey, registeredKemKey,
   registryAs, saveDeployment, send, sendQor, short, windowStatus, wouldRevert,
 } from "../lib/chain.mjs";
@@ -194,11 +195,48 @@ const commands = {
     console.log(c.b("\nOne officer alone could not open Ada's passport, and every request and approval is on the record."));
     console.log(c.d("Transactions saved to evidence/testnet-run.json. Commit and push that folder."));
   },
+
+  // The explorer (explore.qore.network) looks transactions up by their native-lane
+  // hash. An EVM transaction also has one: find it through the ethereum_tx event.
+  async links() {
+    const files = ["testnet-deployment.json", "testnet-run.json"].map((f) => path.join(EVIDENCE_DIR, f));
+    const evmHashes = new Set();
+    for (const f of files) {
+      if (!fs.existsSync(f)) continue;
+      const text = fs.readFileSync(f, "utf8");
+      for (const m of text.matchAll(/"(0x[0-9a-fA-F]{64})"/g)) evmHashes.add(m[1].toLowerCase());
+    }
+    const out = {};
+    for (const h of evmHashes) {
+      const native = await nativeHashOf(h);
+      out[h] = native;
+      console.log(`   ${native ? c.g("✓") : c.r("✗")} ${h.slice(0, 12)}…  ${native ? link(native) : "not found"}`);
+    }
+    fs.writeFileSync(path.join(EVIDENCE_DIR, "explorer-links.json"), JSON.stringify({ note: "EVM transaction hash -> native-lane transaction hash, for explore.qore.network", links: out }, null, 2) + "\n");
+    console.log(`\nSaved evidence/explorer-links.json (${Object.values(out).filter(Boolean).length} of ${evmHashes.size} found). Commit and push it.`);
+  },
 };
+
+async function nativeHashOf(evmHash) {
+  const queries = [
+    `query=${encodeURIComponent(`ethereum_tx.ethereumTxHash='${evmHash}'`)}`,
+    `events=${encodeURIComponent(`ethereum_tx.ethereumTxHash='${evmHash}'`)}`,
+  ];
+  for (const q of queries) {
+    try {
+      const r = await fetch(`${REST}/cosmos/tx/v1beta1/txs?${q}`);
+      if (!r.ok) continue;
+      const body = await r.json();
+      const hash = body.tx_responses?.[0]?.txhash;
+      if (hash) return hash;
+    } catch { /* try the next form */ }
+  }
+  return null;
+}
 
 const cmd = process.argv[2] ?? "status";
 if (!commands[cmd]) {
-  console.error(`unknown command "${cmd}". Use: setup | status | prepare | deploy | demo`);
+  console.error(`unknown command "${cmd}". Use: setup | status | prepare | deploy | demo | links`);
   process.exit(1);
 }
 commands[cmd]().then(() => process.exit(0)).catch((e) => {
