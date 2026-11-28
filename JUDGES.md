@@ -4,7 +4,7 @@
 
 Explorer links open on `explore.qore.network`; switch the explorer to **Testnet** if a link shows nothing. The explorer looks transactions up by their native QoreChain hash, so EVM transactions are linked by theirs; the table shows the EVM (`0x`) hash as the link text. The mapping is in [`evidence/explorer-links.json`](evidence/explorer-links.json). The contract link opens its deployment transaction.
 
-**Live app:** [once-kyc.netlify.app](https://once-kyc.netlify.app/). **Demo video:** link coming before submission. **Check the evidence yourself:** `npm install && npm run live -- verify` (no accounts needed).
+**Live app:** [once-kyc.netlify.app](https://once-kyc.netlify.app/). **Demo video:** link coming before submission. **Check the evidence yourself:** `npm install && npm run live -- verify` (no accounts needed; last run 28 Nov 2026, every check passed).
 
 ## How it works
 

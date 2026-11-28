@@ -50,7 +50,7 @@ This is a self-review, not an independent security audit. Neither Once nor QoreS
 | Compiles with no warnings | Verified | solc 0.8.28; the build now prints any warnings |
 | Gas | Verified | Measured in a test and recorded in SECURITY.md |
 | Open platform registration; unbounded strings; several consents per parcel; one error name for self-approval and self-denial; officers fixed per platform | Documented | Kept as deployed: changing the contract would mean a new deployment and a new testnet run |
-| Deployed code matches this source | Open | `npm run live -- verify` checks it; to be run against testnet |
+| Deployed code matches this source | Verified | `npm run live -- verify` against testnet, 28 Nov 2026: the code at the contract address matches `contracts/OnceRegistry.sol` as built from this repository |
 
 ## 4. Web app (`web/`)
 
@@ -72,8 +72,8 @@ This is a self-review, not an independent security audit. Neither Once nor QoreS
 | Item | Status | How |
 |---|---|---|
 | Explorer links resolve | Fixed | Explorer needs native hashes; EVM hashes mapped (`npm run live -- links`); deployment and approval links opened and confirmed |
-| Key-registration hashes typed from a screenshot | Verified | Sarah's registration opened in the explorer |
-| Consent on chain is for the published parcel | Open | `verify` compares the fingerprints (they match offline: `0x4fe8d85a…`) |
+| Every evidence transaction succeeded | Verified | `verify`, 28 Nov 2026: all 7 EVM transactions and every native transaction (key registrations, funding, window openings) found with success status; all three officers' ML-KEM-1024 keys present in the chain's registry |
+| Consent on chain is for the published parcel | Verified | `verify`, 28 Nov 2026: the consent's fingerprint on chain matches `evidence/sample-parcel.json`; the consent is revoked; request #1 was made by Sarah and approved by Ben with the recorded grant fingerprint; request #0 was never approved |
 | Which transactions are post-quantum signed | Documented | Native transactions hybrid (ML-DSA-87); contract calls classical secp256k1 inside post-quantum-authorized, scoped windows |
 | Scoped windows admit OnceRegistry only | Documented | Opened with `allowedTargets`; a call to another contract was not attempted on testnet |
 | Re-run from fresh accounts | Open | Possible with the scripts; not repeated |
