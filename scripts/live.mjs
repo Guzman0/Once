@@ -221,12 +221,13 @@ const commands = {
     }
     const nativeTxs = [...setup.steps, ...run.steps.filter((x) => x.tx && !x.tx.startsWith("0x"))].map((x) => [x.step, x.tx]);
     for (const [label, hash] of nativeTxs) {
-      const body = await (await fetch(`${REST}/cosmos/tx/v1beta1/txs/${hash}`)).json().catch(() => null);
+      const body = await getJsonRetry(`${REST}/cosmos/tx/v1beta1/txs/${hash}`);
       const code = body?.tx_response?.code;
-      check(code === 0, `native: ${label}`, code === undefined ? "not found" : `height ${body.tx_response.height}`);
+      check(code === 0, `native: ${label}`, body === null ? "could not reach the QoreChain REST endpoint" : code === undefined ? "not found" : `height ${body.tx_response.height}`);
     }
     for (const o of d.officers) {
-      const k = await fetchKemKey({ rest: REST, address: o.qor }).catch(() => null);
+      let k = null;
+      for (let i = 0; i < 3 && !k; i++) k = await fetchKemKey({ rest: REST, address: o.qor }).catch(() => null);
       check(Boolean(k?.found && k.key?.publicKey?.length === 1568), `${o.name.split(" ")[0]} has an ML-KEM-1024 key in the chain's registry`, o.qor);
     }
     const view = registryAs(null, d.registry);
@@ -264,6 +265,19 @@ const commands = {
     console.log(`\nSaved evidence/explorer-links.json (${Object.values(out).filter(Boolean).length} of ${evmHashes.size} found). Commit and push it.`);
   },
 };
+
+// Fetch JSON, retrying a few times: the public endpoint sometimes drops a request.
+async function getJsonRetry(url, tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (r.ok) return await r.json();
+      if (r.status === 404) return {};
+    } catch { /* retry */ }
+    await new Promise((ok) => setTimeout(ok, 1500 * (i + 1)));
+  }
+  return null;
+}
 
 async function nativeHashOf(evmHash) {
   const queries = [
