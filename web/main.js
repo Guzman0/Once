@@ -200,6 +200,8 @@ function render() {
   $("btn-revoke").disabled = !active;
   $("btn-expire").disabled = !active;
   $("btn-alone").disabled = !active;
+  $("wait-bribed").hidden = s.consentId !== null;
+  $("wait-review").hidden = s.consentId !== null;
   $("btn-self").disabled = !active;
   $("btn-request").disabled = s.consentId === null || (s.requestId !== null && !s.ended);
   $("btn-approve").disabled = !active || s.requestId === null || Boolean(s.grant);
@@ -251,6 +253,7 @@ async function seal() {
   $("fact-hash").textContent = parcelHash;
   $("fact-size").textContent = `${(JSON.stringify(parcel).length / 1024).toFixed(1)} KB, no readable personal data`;
   $("fact-who").textContent = `${exchange.officers.join(", ")} (${exchange.name})`;
+  $("fact-shares").replaceChildren(...exchange.officers.map((name, k) => Object.assign(document.createElement("span"), { textContent: `Share ${k + 1}: ${name}` })));
   $("seal-facts").hidden = false;
   $("btn-seal").textContent = "Sealed";
   log("Ada's app", "Ada", `Encrypted ${state.doc.name} for ${exchange.name}; key split 2-of-3, one share sealed to each officer (QoreSeal hybrid: ML-KEM-1024 + X25519)`, "Sealed", true);
