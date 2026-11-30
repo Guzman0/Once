@@ -6,7 +6,7 @@
   <title>Once: KYC that no single insider can read</title>
   <meta name="description" content="Hand over your ID once. It stays sealed, and no single compliance officer can open it. Built on QoreChain with post-quantum encryption." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23172540'/%3E%3Cg fill='none' stroke-width='12'%3E%3Ccircle cx='50' cy='50' r='34' stroke='%23e6ebe4' stroke-dasharray='58 155.6' transform='rotate(-140 50 50)'/%3E%3Ccircle cx='50' cy='50' r='34' stroke='%23e6ebe4' stroke-dasharray='58 155.6' transform='rotate(-20 50 50)'/%3E%3Ccircle cx='50' cy='50' r='34' stroke='%23a8834a' stroke-dasharray='58 155.6' transform='rotate(100 50 50)'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='17' fill='%23d6453a'/%3E%3C/svg%3E" />
-  <script type="module" crossorigin src="./assets/index-Dlknt9t7.js"></script>
+  <script type="module" crossorigin src="./assets/index-J8nYOoJ0.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-DZmlORCe.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
       <h1>Once</h1>
     </div>
     <p class="lede">Hand over your ID once. It stays sealed, and no single compliance officer can open it.</p>
-    <p class="meta">Post-quantum encryption (ML-KEM-1024) on QoreChain. On this page the encryption is real; the officers' keys and the registry's rules run in your browser.</p>
+    <p class="meta">Deployed on QoreChain testnet: OnceRegistry at <code>0x7fCC5E7bea3aE992239F290468cD3D1B37756788</code>, with the full flow run on chain in 17 transactions you can open (<a href="#live">see the run</a>). The demo below uses the same encryption code and the same rules, in your browser, so you can try it without a wallet.</p>
     <nav class="hero-actions" aria-label="Start here">
       <a class="btn-link primary" href="#desk">Try the demo</a>
       <a class="btn-link" href="#live">See it on testnet</a>
@@ -92,7 +92,7 @@
     <section class="office" aria-labelledby="office-title">
       <h2 id="office-title">Example Exchange compliance desk</h2>
       <p class="hint">Three officers. Each holds one sealed share of the key. One share alone opens nothing.</p>
-      <p class="sim-note">Simulated in your browser: the officers' keys are generated here and the registry's rules run here. Nothing on this page is sent to a chain or a server.</p>
+      <p class="sim-note">This demo runs in your browser so you need no wallet: the officers' keys are generated here, and a copy of OnceRegistry's rules runs here. The encryption is the real library. Nothing on this page is sent to a chain or a server. The deployed contract and its run are <a href="#live">below</a>.</p>
 
       <ul class="officers" id="officers"></ul>
 
@@ -131,7 +131,7 @@
 
   <section class="record" aria-labelledby="record-title">
     <h2 id="record-title">Ada's access record</h2>
-    <p class="hint">Rows recorded by the registry are what OnceRegistry stores on chain (simulated on this page). Rows recorded by an app happen on someone's device, so the chain cannot see them.</p>
+    <p class="hint">Rows recorded by the registry are what OnceRegistry stores on chain (on this page, the in-browser copy records them). Rows recorded by an app happen on someone's device, so the chain cannot see them.</p>
     <div class="table-wrap"><table>
       <thead><tr><th scope="col">Time</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Result</th><th scope="col">Recorded by</th></tr></thead>
       <tbody id="ledger"><tr class="empty"><td colspan="5">Nothing yet. Seal the passport and grant consent to start.</td></tr></tbody>
@@ -172,8 +172,28 @@
   <section class="live" id="live" aria-labelledby="live-title">
     <h2 id="live-title">The same flow, live on QoreChain testnet</h2>
     <p class="chain-note">On chain: real transactions you can open in the explorer.</p>
-    <p class="hint">The demo above runs the registry's rules in your browser. Here is the real run on <code>qorechain-diana</code>, contract <a id="live-contract" href="#"></a>. Explorer links may need the explorer switched to Testnet.</p>
-    <ol class="live-steps" id="live-steps"></ol>
+    <p class="hint">The deployed contract on <code>qorechain-diana</code> (EVM chain ID 9800) is <a id="live-contract" href="https://explore.qore.network/tx/24E77EC58CD644873358AB4C361807FAF747B20FCDA132EA9E7C8C49767DAE0F" rel="noopener">0x7fCC5E7bea3aE992239F290468cD3D1B37756788</a>. Below is the same flow as the demo, run against it on 27 November 2026: 17 transactions, plus two actions the contract refused. Each link opens the transaction in the explorer; switch the explorer to Testnet if it shows mainnet. Anyone can re-check all of it with <code>npm run live -- verify</code>.</p>
+    <ol class="live-steps" id="live-steps">
+      <li>OnceRegistry deployed <a href="https://explore.qore.network/tx/24E77EC58CD644873358AB4C361807FAF747B20FCDA132EA9E7C8C49767DAE0F" rel="noopener" title="0x21f708b1060da9d8b91ecc78e58fe4b111d4441ff734ca0d356c08e5d13ab39a">0x21f708b1...</a></li>
+      <li>Example Exchange registers its three officers <a href="https://explore.qore.network/tx/67817C639577186F34E394D6D51D67C0CAA504D7BD827F9F750F0EFA53C56361" rel="noopener" title="0xb617b6a9bd3d90102d194e77d2b0fbb8485fd21487e91e4a68a85341ffe086ce">0xb617b6a9...</a></li>
+      <li>Ada registers an ML-DSA-87 key with proof of possession <a href="https://explore.qore.network/tx/44E59614468703F4353147A92E1F9799A745C692BE49D58E92846CDAC3FCFDB9" rel="noopener" title="44E59614468703F4353147A92E1F9799A745C692BE49D58E92846CDAC3FCFDB9">44E5961446...</a></li>
+      <li>Sarah registers an ML-DSA-87 key with proof of possession <a href="https://explore.qore.network/tx/4EEEFDD505A2A91001C2CE2C77D3DF4FDAC1CEBD0890C0F35BCACEF21E711F63" rel="noopener" title="4EEEFDD505A2A91001C2CE2C77D3DF4FDAC1CEBD0890C0F35BCACEF21E711F63">4EEEFDD505...</a></li>
+      <li>Ben registers an ML-DSA-87 key with proof of possession <a href="https://explore.qore.network/tx/5AA79D8F0B53E67C8549F23BF3E9555CF9D90B6250DA757FE3011AED6ACEC082" rel="noopener" title="5AA79D8F0B53E67C8549F23BF3E9555CF9D90B6250DA757FE3011AED6ACEC082">5AA79D8F0B...</a></li>
+      <li>Tom registers an ML-DSA-87 key with proof of possession <a href="https://explore.qore.network/tx/E462D3C44158ED05C21F20991A461592C647B10F5FC845A1EE5E25F40CC35BBD" rel="noopener" title="E462D3C44158ED05C21F20991A461592C647B10F5FC845A1EE5E25F40CC35BBD">E462D3C441...</a></li>
+      <li>Sarah publishes an ML-KEM-1024 key to the chain's key registry <a href="https://explore.qore.network/tx/CB9B52927D0AE6845F78987F51220BCA088EE917D4984733861081D58C7C17FB" rel="noopener" title="CB9B52927D0AE6845F78987F51220BCA088EE917D4984733861081D58C7C17FB">CB9B52927D...</a></li>
+      <li>Ben publishes an ML-KEM-1024 key to the chain's key registry <a href="https://explore.qore.network/tx/62CE253387A62DD930E3F6298C33BA470187B3913ECBAF80C2C63982F9A64E0A" rel="noopener" title="62CE253387A62DD930E3F6298C33BA470187B3913ECBAF80C2C63982F9A64E0A">62CE253387...</a></li>
+      <li>Tom publishes an ML-KEM-1024 key to the chain's key registry <a href="https://explore.qore.network/tx/75B83507DAC6FE70AF67DC91EEAAB6B6D22DC80DE9FAECF6C86AE15853C86BFF" rel="noopener" title="75B83507DAC6FE70AF67DC91EEAAB6B6D22DC80DE9FAECF6C86AE15853C86BFF">75B83507DA...</a></li>
+      <li>Ada opens an EVM window scoped to OnceRegistry only <a href="https://explore.qore.network/tx/EF0721C46F41A19263733B8F9039E2F902447DE4689436F448F42C0C07DC1E64" rel="noopener" title="EF0721C46F41A19263733B8F9039E2F902447DE4689436F448F42C0C07DC1E64">EF0721C46F...</a></li>
+      <li>Sarah opens an EVM window scoped to OnceRegistry only <a href="https://explore.qore.network/tx/19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E" rel="noopener" title="19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E">19FD35B5A8...</a></li>
+      <li>Ben opens an EVM window scoped to OnceRegistry only <a href="https://explore.qore.network/tx/1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058" rel="noopener" title="1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058">1A37E874FB...</a></li>
+      <li>Ada grants consent <a href="https://explore.qore.network/tx/73675D9CD192A5800BF201779C42382F797956D996CC0816A868D668F900167E" rel="noopener" title="0x42226b96e61df98b0675e457ebeb701654197ca4cae912ba7c4640fecdfa5a95">0x42226b96...</a></li>
+      <li>Sarah requests access alone <a href="https://explore.qore.network/tx/AA54511140AA07DA11F705E038D0D597828DE78BA0C8E9FAE90124F34D2D1657" rel="noopener" title="0xf032f0cfe62088ffce1ed86e287f0ec434df0c1086c5e59eab794daa630bfaa8">0xf032f0cf...</a></li>
+      <li>Sarah tries to approve her own request <span class="refused">refused by the contract (SelfApproval)</span></li>
+      <li>Sarah requests access for a review <a href="https://explore.qore.network/tx/5D36860B3BB598C56D3EF983BE01A819A4504CE9AFF99D0F75EAAB36B63FE02B" rel="noopener" title="0xcfe2c39d50999ddfe24eb65e67bc6b4e58ef14b797b51fc7d1cbc490dfb7f008">0xcfe2c39d...</a></li>
+      <li>Ben approves with the grant fingerprint <a href="https://explore.qore.network/tx/080332ED7F3D766468F05D9EC99833910A983789A3836611C2050F5B935D774C" rel="noopener" title="0xe370bbbcf26419483e0a7fe199b389e989ef4f557fd593eab076a447319ebed3">0xe370bbbc...</a></li>
+      <li>Ada revokes consent <a href="https://explore.qore.network/tx/040E66502FFFAED9B85000BA424D34912C8B7350B5D7777680FC53A7697D947B" rel="noopener" title="0xb3335b7d942a807b56156f81561b14d0c26c324b790b3fa83275537e1e2af1e0">0xb3335b7d...</a></li>
+      <li>Ben requests after revocation <span class="refused">refused by the contract (ConsentInactive)</span></li>
+    </ol>
   </section>
 
   <footer class="foot">

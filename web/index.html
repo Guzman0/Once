@@ -15,7 +15,7 @@
       <h1>Once</h1>
     </div>
     <p class="lede">Hand over your ID once. It stays sealed, and no single compliance officer can open it.</p>
-    <p class="meta">Post-quantum encryption (ML-KEM-1024) on QoreChain. On this page the encryption is real; the officers' keys and the registry's rules run in your browser.</p>
+    <p class="meta">Deployed on QoreChain testnet: OnceRegistry at <code>0x7fCC5E7bea3aE992239F290468cD3D1B37756788</code>, with the full flow run on chain in {{LIVE_TX_COUNT}} transactions you can open (<a href="#live">see the run</a>). The demo below uses the same encryption code and the same rules, in your browser, so you can try it without a wallet.</p>
     <nav class="hero-actions" aria-label="Start here">
       <a class="btn-link primary" href="#desk">Try the demo</a>
       <a class="btn-link" href="#live">See it on testnet</a>
@@ -91,7 +91,7 @@
     <section class="office" aria-labelledby="office-title">
       <h2 id="office-title">Example Exchange compliance desk</h2>
       <p class="hint">Three officers. Each holds one sealed share of the key. One share alone opens nothing.</p>
-      <p class="sim-note">Simulated in your browser: the officers' keys are generated here and the registry's rules run here. Nothing on this page is sent to a chain or a server.</p>
+      <p class="sim-note">This demo runs in your browser so you need no wallet: the officers' keys are generated here, and a copy of OnceRegistry's rules runs here. The encryption is the real library. Nothing on this page is sent to a chain or a server. The deployed contract and its run are <a href="#live">below</a>.</p>
 
       <ul class="officers" id="officers"></ul>
 
@@ -130,7 +130,7 @@
 
   <section class="record" aria-labelledby="record-title">
     <h2 id="record-title">Ada's access record</h2>
-    <p class="hint">Rows recorded by the registry are what OnceRegistry stores on chain (simulated on this page). Rows recorded by an app happen on someone's device, so the chain cannot see them.</p>
+    <p class="hint">Rows recorded by the registry are what OnceRegistry stores on chain (on this page, the in-browser copy records them). Rows recorded by an app happen on someone's device, so the chain cannot see them.</p>
     <div class="table-wrap"><table>
       <thead><tr><th scope="col">Time</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Result</th><th scope="col">Recorded by</th></tr></thead>
       <tbody id="ledger"><tr class="empty"><td colspan="5">Nothing yet. Seal the passport and grant consent to start.</td></tr></tbody>
@@ -171,7 +171,7 @@
   <section class="live" id="live" aria-labelledby="live-title">
     <h2 id="live-title">The same flow, live on QoreChain testnet</h2>
     <p class="chain-note">On chain: real transactions you can open in the explorer.</p>
-    <p class="hint">The demo above runs the registry's rules in your browser. Here is the real run on <code>qorechain-diana</code>, contract <a id="live-contract" href="#"></a>. Explorer links may need the explorer switched to Testnet.</p>
+    <p class="hint">The deployed contract on <code>qorechain-diana</code> (EVM chain ID 9800) is <a id="live-contract" href="#"></a>. Below is the same flow as the demo, run against it on 27 November 2026: {{LIVE_TX_COUNT}} transactions, plus two actions the contract refused. Each link opens the transaction in the explorer; switch the explorer to Testnet if it shows mainnet. Anyone can re-check all of it with <code>npm run live -- verify</code>.</p>
     <ol class="live-steps" id="live-steps"></ol>
   </section>
 

@@ -12,14 +12,9 @@ import "@fontsource/ibm-plex-mono/500.css";
 import { generateSealKeys } from "@qorechain/qoreseal";
 import { createParcel, openOwnShare, grantShare, openWithGrant, decryptWithShares, MAX_DOC_BYTES } from "../lib/once.mjs";
 import { SimRegistry } from "./sim.mjs";
-import deployment from "../evidence/testnet-deployment.json";
-import run from "../evidence/testnet-run.json";
-import setup from "../evidence/testnet-setup.json";
-import explorer from "../evidence/explorer-links.json";
 
 const $ = (id) => document.getElementById(id);
 const CHAIN_ID = "qorechain-diana";
-const EXPLORER = "https://explore.qore.network";
 const DAY = 86400;
 
 // ---------- two simulated exchanges, three officers each ----------
@@ -393,43 +388,10 @@ function endAccess(kind) {
   render();
 }
 
-// ---------- the live run ----------
-function renderLive() {
-  const a = $("live-contract");
-  // The explorer looks transactions up by their native hash; EVM ones are mapped.
-  const txUrl = (tx) => `${EXPLORER}/tx/${tx.startsWith("0x") ? explorer.links[tx.toLowerCase()] ?? tx : tx}`;
-  a.textContent = deployment.registry;
-  a.href = txUrl(deployment.deployTx);
-  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  const items = [
-    ["OnceRegistry deployed", deployment.deployTx],
-    ["Example Exchange registers its three officers", deployment.registerPlatformTx],
-    ...setup.steps.filter((s) => /ML-KEM/.test(s.step)).map((s) => [`${cap(s.step.split(" ")[0])} publishes an ML-KEM-1024 key to the chain's key registry`, s.tx]),
-    ...run.steps.map((s) => [cap(s.step.replace(/opens a window scoped to OnceRegistry/, "opens an EVM window scoped to OnceRegistry only")), s.tx, s.refusedWith]),
-  ];
-  const ol = $("live-steps");
-  for (const [text, tx, refused] of items) {
-    const li = document.createElement("li");
-    li.append(text + " ");
-    if (tx) {
-      const link = document.createElement("a");
-      link.href = txUrl(tx);
-      link.textContent = `${tx.slice(0, 10)}...`;
-      link.rel = "noopener";
-      li.append(link);
-    } else if (refused) {
-      const span = document.createElement("span");
-      span.className = "refused";
-      span.textContent = `refused by the contract (${refused})`;
-      li.append(span);
-    }
-    ol.append(li);
-  }
-}
+// The live testnet run is written into index.html at build time (vite.config.mjs).
 
 // ---------- start ----------
 renderOfficers();
-renderLive();
 state.doc = await drawSpecimen();
 $("upload").addEventListener("change", (e) => e.target.files[0] && useUpload(e.target.files[0]));
 $("exchange").addEventListener("change", render);
