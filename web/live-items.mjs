@@ -56,5 +56,14 @@ export function liveHtml(data) {
       return `<li>${esc(text)}</li>`;
     })
     .join("\n      ");
-  return { contractLink, list: `<ol class="live-steps" id="live-steps">\n      ${lis}\n    </ol>`, count: steps.filter((s) => s.tx).length };
+  const words = ["no", "one", "two", "three", "four", "five"];
+  const refused = steps.filter((s) => s.refused).length;
+  const date = new Date(data.run.startedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return {
+    contractLink,
+    list: `<ol class="live-steps" id="live-steps">\n      ${lis}\n    </ol>`,
+    count: steps.filter((s) => s.tx).length,
+    refused: `${words[refused] ?? refused} action${refused === 1 ? "" : "s"}`,
+    date,
+  };
 }

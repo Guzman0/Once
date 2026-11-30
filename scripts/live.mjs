@@ -3,6 +3,7 @@
 //   npm run live -- setup     create five TESTNET-ONLY demo accounts (once) and show where to send faucet QOR
 //   npm run live -- status    balances, keys and windows of every demo account
 //   npm run live -- prepare   fund the accounts, register ML-DSA-87 and ML-KEM-1024 keys, open EVM windows
+//   npm run live -- pqcheck   read-only: check the chain's PQC precompiles with the officers' keys (free)
 //   npm run live -- deploy    deploy OnceRegistry and register the exchange's three officers
 //   npm run live -- demo      the whole story on chain, with explorer links; writes evidence/testnet-run.json
 //   npm run live -- links     find the explorer (native-lane) hash of each EVM transaction in evidence/
@@ -19,6 +20,14 @@ import {
 } from "../lib/chain.mjs";
 import { createParcel, grantShare, openOwnShare, openWithGrant, decryptWithShares, parcelHash } from "../lib/once.mjs";
 import { fetchKemKey } from "@qorechain/sdk";
+import { pqKeyFromSeed } from "@qorechain/qoresign";
+import { randomBytes } from "node:crypto";
+import { Interface } from "ethers";
+import { signText, signRequestArgs, signApprovalArgs, checkSignedTx } from "../lib/pqsign.mjs";
+
+const PQC_STATUS = "0x0000000000000000000000000000000000000a02";
+const signedRequest = (reg$, who, consentId, reason) => signRequestArgs(reg$, { officer: who.evm, keypair: who.acc.pqc, chainId: CHAIN_ID, consentId, reason });
+const signedApproval = (reg$, who, requestId, grantHash, keypair = who.acc.pqc) => signApprovalArgs(reg$, { officer: who.evm, keypair, chainId: CHAIN_ID, requestId, grantHash });
 
 const c = { b: (s) => `\x1b[1m${s}\x1b[0m`, g: (s) => `\x1b[32m${s}\x1b[0m`, r: (s) => `\x1b[31m${s}\x1b[0m`, d: (s) => `\x1b[2m${s}\x1b[0m`, y: (s) => `\x1b[33m${s}\x1b[0m` };
 const ok = (label, hash) => console.log(`   ${c.g("✓")} ${label}${hash ? `  ${c.d(link(hash))}` : ""}`);
@@ -87,11 +96,44 @@ const commands = {
     console.log(`\nReady. Next:  ${c.b("npm run live -- deploy")}`);
   },
 
+  // Read-only, costs nothing: checks the chain's PQC precompiles with the
+  // officers' real keys before a deployment relies on them.
+  async pqcheck() {
+    const a = await loadAccounts();
+    const provider = evmProvider();
+    const iface = new Interface([
+      "function pqcKeyStatus(address) view returns (bool,uint8,bytes,bool)",
+      "function pqcVerify(bytes,bytes,bytes) view returns (bool)",
+    ]);
+    let failures = 0;
+    const check = (okay, label, detail = "") => { console.log(`   ${okay ? c.g("✓") : c.r("✗")} ${label}${detail ? c.d(`  ${detail}`) : ""}`); if (!okay) failures++; };
+    console.log(c.b(`PQC precompiles on ${CHAIN_ID}`));
+    for (const who of ROLES.filter((r) => r.officer !== null).map((r) => a[r.key])) {
+      const raw = await provider.call({ to: PQC_STATUS, data: iface.encodeFunctionData("pqcKeyStatus", [who.evm]) });
+      if (raw === "0x") { check(false, `${who.name}: key status`, "empty answer (precompile inactive?)"); continue; }
+      const words = (raw.length - 2) / 64;
+      const offset = Number(BigInt("0x" + raw.slice(2 + 128, 2 + 192)));
+      const [registered, alg, pubkey, proven] = offset === 0x80 ? iface.decodeFunctionResult("pqcKeyStatus", raw) : [...new Interface(["function f() view returns (bool,uint8,bytes)"]).decodeFunctionResult("f", raw), "n/a"];
+      const sameKey = pubkey.toLowerCase() === "0x" + Buffer.from(who.acc.pqc.publicKey).toString("hex");
+      check(registered && Number(alg) === 1 && sameKey && proven !== false, `${who.name}: ML-DSA-87 key registered on chain and matches the local key`, `${offset === 0x80 ? "4" : "3"}-value answer, ${words} words, proven: ${proven}`);
+      const text = `Once: precompile check\nofficer: ${who.evm.toLowerCase()}`;
+      const { signature, message } = signText(who.acc.pqc, CHAIN_ID, text);
+      const yes = await provider.call({ to: "0x0000000000000000000000000000000000000a01", data: iface.encodeFunctionData("pqcVerify", [pubkey, signature, message]) });
+      check(yes !== "0x" && iface.decodeFunctionResult("pqcVerify", yes)[0] === true, `${who.name}: chain verifies a signature in the format the contract uses`);
+      const bad = signText(pqKeyFromSeed(randomBytes(32)), CHAIN_ID, text).signature;
+      const no = await provider.call({ to: "0x0000000000000000000000000000000000000a01", data: iface.encodeFunctionData("pqcVerify", [pubkey, bad, message]) });
+      check(no !== "0x" && iface.decodeFunctionResult("pqcVerify", no)[0] === false, `${who.name}: chain rejects a signature from another key`);
+    }
+    console.log(failures ? c.r(`\n${failures} check(s) failed. Do not deploy yet; send this output.`) : c.g(`\nAll good. Next:  ${c.b("npm run live -- deploy")}`));
+    if (failures) process.exitCode = 1;
+  },
+
   async deploy() {
     const a = await loadAccounts();
     const officers = ROLES.filter((r) => r.officer !== null).map((r) => a[r.key]);
     for (const o of officers) await registeredKemKey(o.qor); // fail early if prepare did not finish
     await ensureWindow(a.admin, 3);
+    archiveEvidence();
     console.log(c.b("Deploying OnceRegistry"));
     const dep = await deployRegistry(a.admin);
     ok(`OnceRegistry at ${dep.address}`, dep.hash);
@@ -149,24 +191,31 @@ const commands = {
       ok(`with only her own share: ${c.g("REFUSED")} (${e.message})`);
     }
     const sarah$ = registryAs(sarah, d.registry);
-    const quickId = await sarah$.requestAccess.staticCall(consentId, "quick look");
-    h = await send(sarah$, "requestAccess", [consentId, "quick look"]);
-    ok(`she files request #${quickId} "quick look" (public)`, h);
-    record("Sarah requests access alone", h, { requestId: Number(quickId) });
-    const self = await wouldRevert(sarah$, "approveAccess", [quickId, "0x" + "11".repeat(32)]);
+    let args = await signedRequest(sarah$, sarah, consentId, "quick look");
+    const quickId = await sarah$.requestAccess.staticCall(...args);
+    h = await send(sarah$, "requestAccess", args);
+    ok(`she files request #${quickId} "quick look", signed with her ML-DSA-87 key (public)`, h);
+    record("Sarah requests access alone, signed with her ML-DSA-87 key", h, { requestId: Number(quickId) });
+    const self = await wouldRevert(sarah$, "approveAccess", await signedApproval(sarah$, sarah, quickId, "0x" + "11".repeat(32)));
     ok(`she tries to approve her own request: ${self ? c.g(`REFUSED by the contract (${self})`) : c.r("accepted (should never happen)")}`);
     record("Sarah tries to approve her own request", null, { refusedWith: self });
+    // After Q-Day, someone could break Ben's secp256k1 key and send transactions as
+    // him. They still lack his ML-DSA-87 key, so they sign with one of their own.
+    const ben$ = registryAs(ben, d.registry);
+    const forged = await wouldRevert(ben$, "approveAccess", await signedApproval(ben$, ben, quickId, "0x" + "22".repeat(32), pqKeyFromSeed(randomBytes(32))));
+    ok(`someone with Ben's secp256k1 key but not his ML-DSA-87 key approves it: ${forged ? c.g(`REFUSED by the contract (${forged})`) : c.r("accepted (should never happen)")}`);
+    record("An approval sent from Ben's account without his ML-DSA-87 key", null, { refusedWith: forged });
 
     console.log(c.b("\n4. A real review: Sarah requests, Ben approves"));
-    const reqId = await sarah$.requestAccess.staticCall(consentId, "large withdrawal review");
-    h = await send(sarah$, "requestAccess", [consentId, "large withdrawal review"]);
-    ok(`request #${reqId} "large withdrawal review"`, h);
-    record("Sarah requests access for a review", h, { requestId: Number(reqId) });
+    args = await signedRequest(sarah$, sarah, consentId, "large withdrawal review");
+    const reqId = await sarah$.requestAccess.staticCall(...args);
+    h = await send(sarah$, "requestAccess", args);
+    ok(`request #${reqId} "large withdrawal review", ML-DSA-87 signature checked on chain`, h);
+    record("Sarah requests access for a review, signed with her ML-DSA-87 key", h, { requestId: Number(reqId) });
     const { grant, grantHash } = grantShare({ parcel, requestId: reqId, from: 1, fromKeys: ben.sealKeys, to: 0, toRecipient: { mlkemPublicKey: keys[0].mlkemPublicKey } });
-    const ben$ = registryAs(ben, d.registry);
-    h = await send(ben$, "approveAccess", [reqId, grantHash]);
-    ok(`Ben re-seals his share to Sarah for this request only; grant fingerprint ${short(grantHash)} recorded`, h);
-    record("Ben approves with the grant fingerprint", h, { requestId: Number(reqId), grantHash });
+    h = await send(ben$, "approveAccess", await signedApproval(ben$, ben, reqId, grantHash));
+    ok(`Ben re-seals his share to Sarah for this request only; his ML-DSA-87 signature is checked on chain and the grant fingerprint ${short(grantHash)} recorded`, h);
+    record("Ben approves with the grant fingerprint, signed with his ML-DSA-87 key", h, { requestId: Number(reqId), grantHash });
     // Before opening, Sarah's software checks the request as the registry records it:
     // approved, made by her, decided by Ben, for this parcel, consent still active.
     const view$ = registryAs(null, d.registry);
@@ -188,7 +237,7 @@ const commands = {
     h = await send(ada$, "revokeConsent", [consentId]);
     ok("consent revoked", h);
     record("Ada revokes consent", h);
-    const after = await wouldRevert(ben$, "requestAccess", [consentId, "one more look"]);
+    const after = await wouldRevert(ben$, "requestAccess", await signedRequest(ben$, ben, consentId, "one more look"));
     ok(`Ben asks again: ${after ? c.g(`REFUSED by the contract (${after})`) : c.r("accepted (should never happen)")}`);
     record("Ben requests after revocation", null, { refusedWith: after });
 
@@ -242,6 +291,16 @@ const commands = {
     const lone = run.steps.find((x) => x.step.includes("alone"));
     check((await view.getRequest(lone.requestId)).status === 1n, `request #${lone.requestId} (the self-approval attempt) was never approved`);
 
+    // The ML-DSA-87 signatures: read each one from its transaction, rebuild the
+    // text, and verify it here against the key the chain holds for the officer.
+    if (view.interface.getFunction("chainId")) {
+      check((await view.chainId()) === CHAIN_ID, `the registry accepts signatures for ${CHAIN_ID} only`);
+      for (const s of run.steps.filter((x) => x.tx?.startsWith("0x") && /requests access|approves/.test(x.step))) {
+        const r = await checkSignedTx(view, s.tx, CHAIN_ID);
+        check(r.ok, `ML-DSA-87 signature verifies against the officer's registered key: ${s.step}`, r.detail);
+      }
+    }
+
     console.log(failures ? c.r(`\n${failures} check(s) failed.`) : c.g("\nEvery check passed."));
     if (failures) process.exitCode = 1;
   },
@@ -265,6 +324,20 @@ const commands = {
     console.log(`\nSaved evidence/explorer-links.json (${Object.values(out).filter(Boolean).length} of ${evmHashes.size} found). Commit and push it.`);
   },
 };
+
+// Keep the evidence of an earlier deployment when deploying a new one.
+function archiveEvidence() {
+  const dep = path.join(EVIDENCE_DIR, "testnet-deployment.json");
+  if (!fs.existsSync(dep)) return;
+  const old = JSON.parse(fs.readFileSync(dep, "utf8"));
+  const dir = path.join(EVIDENCE_DIR, "archive", old.registry);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of ["testnet-deployment.json", "testnet-run.json", "explorer-links.json", "sample-parcel.json"]) {
+    const src = path.join(EVIDENCE_DIR, f);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dir, f));
+  }
+  console.log(c.d(`   earlier deployment's evidence kept in evidence/archive/${old.registry}/`));
+}
 
 // Fetch JSON, retrying a few times: the public endpoint sometimes drops a request.
 async function getJsonRetry(url, tries = 3) {
@@ -312,7 +385,7 @@ async function nativeHashOf(evmHash) {
 
 const cmd = process.argv[2] ?? "status";
 if (!commands[cmd]) {
-  console.error(`unknown command "${cmd}". Use: setup | status | prepare | deploy | demo | links | verify`);
+  console.error(`unknown command "${cmd}". Use: setup | status | prepare | pqcheck | deploy | demo | links | verify`);
   process.exit(1);
 }
 commands[cmd]().then(() => process.exit(0)).catch((e) => {

@@ -10,17 +10,21 @@ function bakeLiveRun() {
   return {
     name: "once-bake-live-run",
     transformIndexHtml(html) {
-      const { contractLink, list, count } = liveHtml({
+      const data = {
         deployment: json("./evidence/testnet-deployment.json"),
         run: json("./evidence/testnet-run.json"),
         setup: json("./evidence/testnet-setup.json"),
         explorer: json("./evidence/explorer-links.json"),
-      });
+      };
+      const { contractLink, list, count, refused, date } = liveHtml(data);
       const out = html
         .replace('<a id="live-contract" href="#"></a>', contractLink)
         .replace('<ol class="live-steps" id="live-steps"></ol>', list)
-        .replaceAll("{{LIVE_TX_COUNT}}", String(count));
-      if (out.includes('id="live-contract" href="#"') || !out.includes("<li>")) {
+        .replaceAll("{{LIVE_TX_COUNT}}", String(count))
+        .replaceAll("{{LIVE_REFUSED}}", refused)
+        .replaceAll("{{LIVE_DATE}}", date)
+        .replaceAll("{{LIVE_CONTRACT}}", data.deployment.registry);
+      if (out.includes('id="live-contract" href="#"') || !out.includes("<li>") || out.includes("{{")) {
         throw new Error("bakeLiveRun: placeholders not found in index.html");
       }
       return out;

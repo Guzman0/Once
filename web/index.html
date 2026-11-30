@@ -15,7 +15,7 @@
       <h1>Once</h1>
     </div>
     <p class="lede">Hand over your ID once. It stays sealed, and no single compliance officer can open it.</p>
-    <p class="meta">Deployed on QoreChain testnet: OnceRegistry at <code>0x7fCC5E7bea3aE992239F290468cD3D1B37756788</code>, with the full flow run on chain in {{LIVE_TX_COUNT}} transactions you can open (<a href="#live">see the run</a>). The demo below uses the same encryption code and the same rules, in your browser, so you can try it without a wallet.</p>
+    <p class="meta">Deployed on QoreChain testnet: OnceRegistry at <code>{{LIVE_CONTRACT}}</code>, with the full flow run on chain in {{LIVE_TX_COUNT}} transactions you can open (<a href="#live">see the run</a>). The demo below uses the same encryption code and the same rules, in your browser, so you can try it without a wallet.</p>
     <nav class="hero-actions" aria-label="Start here">
       <a class="btn-link primary" href="#desk">Try the demo</a>
       <a class="btn-link" href="#live">See it on testnet</a>
@@ -171,7 +171,7 @@
   <section class="live" id="live" aria-labelledby="live-title">
     <h2 id="live-title">The same flow, live on QoreChain testnet</h2>
     <p class="chain-note">On chain: real transactions you can open in the explorer.</p>
-    <p class="hint">The deployed contract on <code>qorechain-diana</code> (EVM chain ID 9800) is <a id="live-contract" href="#"></a>. Below is the same flow as the demo, run against it on 27 November 2026: {{LIVE_TX_COUNT}} transactions, plus two actions the contract refused. Each link opens the transaction in the explorer; switch the explorer to Testnet if it shows mainnet. Anyone can re-check all of it with <code>npm run live -- verify</code>.</p>
+    <p class="hint">The deployed contract on <code>qorechain-diana</code> (EVM chain ID 9800) is <a id="live-contract" href="#"></a>. Below is the same flow as the demo, run against it on {{LIVE_DATE}}: {{LIVE_TX_COUNT}} transactions, plus {{LIVE_REFUSED}} the contract refused. Each link opens the transaction in the explorer; switch the explorer to Testnet if it shows mainnet. Anyone can re-check all of it with <code>npm run live -- verify</code>.</p>
     <ol class="live-steps" id="live-steps"></ol>
   </section>
 
