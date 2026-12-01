@@ -1,35 +1,35 @@
 {
   "network": "qorechain-diana",
-  "registry": "0x7fCC5E7bea3aE992239F290468cD3D1B37756788",
+  "registry": "0xbCaa5A46Ce5fc9B115f3B6DCca01f1fA06Af0024",
   "platformId": 0,
-  "startedAt": "2026-11-27T20:18:22.717Z",
+  "startedAt": "2026-12-01T17:32:20.005Z",
   "steps": [
     {
-      "step": "ada opens a window scoped to OnceRegistry",
-      "tx": "EF0721C46F41A19263733B8F9039E2F902447DE4689436F448F42C0C07DC1E64",
-      "link": "https://explore.qore.network/tx/EF0721C46F41A19263733B8F9039E2F902447DE4689436F448F42C0C07DC1E64"
+      "step": "Ada opens a window scoped to OnceRegistry",
+      "tx": "E321441CC7569F5029C380C1705F4644577A0A1FFDAB2F8371BED4369F4E233A",
+      "link": "https://explore.qore.network/tx/E321441CC7569F5029C380C1705F4644577A0A1FFDAB2F8371BED4369F4E233A"
     },
     {
-      "step": "sarah opens a window scoped to OnceRegistry",
-      "tx": "19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E",
-      "link": "https://explore.qore.network/tx/19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E"
+      "step": "Sarah opens a window scoped to OnceRegistry",
+      "tx": "90ED1C4E2BBA31DE27FAD0281FBDD083C1F4269EE9DD8A00A5EEB77AA57F8E12",
+      "link": "https://explore.qore.network/tx/90ED1C4E2BBA31DE27FAD0281FBDD083C1F4269EE9DD8A00A5EEB77AA57F8E12"
     },
     {
-      "step": "ben opens a window scoped to OnceRegistry",
-      "tx": "1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058",
-      "link": "https://explore.qore.network/tx/1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058"
+      "step": "Ben opens a window scoped to OnceRegistry",
+      "tx": "79AB4E2401CB856CA29785A04F6885A86CA8232BE073ABA655CB57D7152F02A6",
+      "link": "https://explore.qore.network/tx/79AB4E2401CB856CA29785A04F6885A86CA8232BE073ABA655CB57D7152F02A6"
     },
     {
       "step": "Ada grants consent",
-      "tx": "0x42226b96e61df98b0675e457ebeb701654197ca4cae912ba7c4640fecdfa5a95",
-      "link": "https://explore.qore.network/tx/0x42226b96e61df98b0675e457ebeb701654197ca4cae912ba7c4640fecdfa5a95",
+      "tx": "0x7be58a14c97f58cc234970305d67fd33b7bfbec4a0c74ab7d524116251e3b451",
+      "link": "https://explore.qore.network/tx/0x7be58a14c97f58cc234970305d67fd33b7bfbec4a0c74ab7d524116251e3b451",
       "consentId": 0,
-      "parcelHash": "0x4fe8d85a7a2d0cedea9e8bea234677a622a2e725d2ddd49ac4d514cbc8c36d5c"
+      "parcelHash": "0xce258460094676cf5cba3a7dfddb97f199cd62de817458a1c9914377586bbde4"
     },
     {
-      "step": "Sarah requests access alone",
-      "tx": "0xf032f0cfe62088ffce1ed86e287f0ec434df0c1086c5e59eab794daa630bfaa8",
-      "link": "https://explore.qore.network/tx/0xf032f0cfe62088ffce1ed86e287f0ec434df0c1086c5e59eab794daa630bfaa8",
+      "step": "Sarah requests access alone, signed with her ML-DSA-87 key",
+      "tx": "0xf6f52f7cd5517f049aa3a334ce207ba96d273a544d946bb849a74df885d60241",
+      "link": "https://explore.qore.network/tx/0xf6f52f7cd5517f049aa3a334ce207ba96d273a544d946bb849a74df885d60241",
       "requestId": 0
     },
     {
@@ -39,22 +39,28 @@
       "refusedWith": "SelfApproval"
     },
     {
-      "step": "Sarah requests access for a review",
-      "tx": "0xcfe2c39d50999ddfe24eb65e67bc6b4e58ef14b797b51fc7d1cbc490dfb7f008",
-      "link": "https://explore.qore.network/tx/0xcfe2c39d50999ddfe24eb65e67bc6b4e58ef14b797b51fc7d1cbc490dfb7f008",
+      "step": "An approval sent from Ben's account without his ML-DSA-87 key",
+      "tx": null,
+      "link": null,
+      "refusedWith": "BadPqSignature"
+    },
+    {
+      "step": "Sarah requests access for a review, signed with her ML-DSA-87 key",
+      "tx": "0x4e0a381719676f9dccc5c4feded7829d6e99bad306f99e5dcfb3310729903eff",
+      "link": "https://explore.qore.network/tx/0x4e0a381719676f9dccc5c4feded7829d6e99bad306f99e5dcfb3310729903eff",
       "requestId": 1
     },
     {
-      "step": "Ben approves with the grant fingerprint",
-      "tx": "0xe370bbbcf26419483e0a7fe199b389e989ef4f557fd593eab076a447319ebed3",
-      "link": "https://explore.qore.network/tx/0xe370bbbcf26419483e0a7fe199b389e989ef4f557fd593eab076a447319ebed3",
+      "step": "Ben approves with the grant fingerprint, signed with his ML-DSA-87 key",
+      "tx": "0xd01d31b2565c39e8ad957235555d92a90060da4f6030d64301585667b254159b",
+      "link": "https://explore.qore.network/tx/0xd01d31b2565c39e8ad957235555d92a90060da4f6030d64301585667b254159b",
       "requestId": 1,
-      "grantHash": "0x3e0e9af9c6cf72662ef9e54e713eb7c672a51a4663098c753ec08d47415dfcda"
+      "grantHash": "0xf6ecc899acf69f0270697e97deb95d9e30e0484bd7feefbfb81f943a73efde74"
     },
     {
       "step": "Ada revokes consent",
-      "tx": "0xb3335b7d942a807b56156f81561b14d0c26c324b790b3fa83275537e1e2af1e0",
-      "link": "https://explore.qore.network/tx/0xb3335b7d942a807b56156f81561b14d0c26c324b790b3fa83275537e1e2af1e0"
+      "tx": "0xd8919d10de49a0743cc3f8fefbba9fdfc0d7c03bfb7851346384637ad2d47404",
+      "link": "https://explore.qore.network/tx/0xd8919d10de49a0743cc3f8fefbba9fdfc0d7c03bfb7851346384637ad2d47404"
     },
     {
       "step": "Ben requests after revocation",
@@ -63,5 +69,5 @@
       "refusedWith": "ConsentInactive"
     }
   ],
-  "finishedAt": "2026-11-27T20:19:43.217Z"
+  "finishedAt": "2026-12-01T17:33:44.929Z"
 }

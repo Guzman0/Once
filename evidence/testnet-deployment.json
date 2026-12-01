@@ -1,9 +1,9 @@
 {
   "network": "qorechain-diana",
-  "registry": "0x7fCC5E7bea3aE992239F290468cD3D1B37756788",
-  "deployTx": "0x21f708b1060da9d8b91ecc78e58fe4b111d4441ff734ca0d356c08e5d13ab39a",
+  "registry": "0xbCaa5A46Ce5fc9B115f3B6DCca01f1fA06Af0024",
+  "deployTx": "0xca30a53d36a8e946533c7b555ea8becdb43dbf6d768b5f52d41f1758246cb984",
   "platformId": 0,
-  "registerPlatformTx": "0xb617b6a9bd3d90102d194e77d2b0fbb8485fd21487e91e4a68a85341ffe086ce",
+  "registerPlatformTx": "0x0fea3684355ba8151d834a2730a34b872ace56bb2e856ee52da5c7d3257e6123",
   "officers": [
     {
       "name": "Sarah (officer 0)",
@@ -21,5 +21,5 @@
       "qor": "qor1ts77lnazkxfj8hs3zemymzh23dp0nqnl2yf7ju"
     }
   ],
-  "deployedAt": "2026-11-27T20:17:46.547Z"
+  "deployedAt": "2026-12-01T17:30:58.532Z"
 }
