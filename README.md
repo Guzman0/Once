@@ -6,13 +6,13 @@ Built for Build Before Q-Day, the QoreChain Developer Fest (Encrypted Apps).
 
 ## Judges start here
 
-- **Live on QoreChain testnet:** OnceRegistry at [`0x7fCC5E7bea3aE992239F290468cD3D1B37756788`](https://explore.qore.network/tx/24E77EC58CD644873358AB4C361807FAF747B20FCDA132EA9E7C8C49767DAE0F) (`qorechain-diana`).
+- **Live on QoreChain testnet:** OnceRegistry at [`0xbCaa5A46Ce5fc9B115f3B6DCca01f1fA06Af0024`](https://explore.qore.network/tx/C4301B6A424396425572E742FA1C0D5EBE86390F6192DDE8EB28B54875A61992) (`qorechain-diana`). Every request and approval carries the officer's ML-DSA-87 signature, which the contract verifies on chain through QoreChain's PQC precompiles.
 - **Every track requirement mapped to its evidence, and the full live run with transaction links:** [JUDGES.md](JUDGES.md).
-- **The key moment:** a bribed compliance officer cannot open a passport with her one share (cryptography), and cannot approve her own request ([refused by the contract on chain](JUDGES.md#the-live-run-27-nov-2026)).
+- **The key moment:** a bribed compliance officer cannot open a passport with her one share (cryptography), and cannot approve her own request; and someone who has broken an officer's secp256k1 key still cannot approve without that officer's ML-DSA-87 key ([both refused by the contract on chain](JUDGES.md#the-live-run-1-dec-2026)).
 - **What is and isn't cryptographic:** [Security model](#security-model). Once uses Shamir 2-of-3 key splitting, not threshold decryption, and says exactly what that does and does not protect.
-- **Try it in your browser:** [once-kyc.netlify.app](https://once-kyc.netlify.app/). The encryption and the 2-of-3 split are real; the officers' keys are generated in the page and the registry's rules run locally. The page links the same flow live on testnet.
+- **Try it in your browser:** [once-kyc.netlify.app](https://once-kyc.netlify.app/). The encryption, the 2-of-3 split and the ML-DSA-87 signatures are real; the officers' keys are generated in the page and a copy of the registry's rules runs locally, so no wallet is needed. The page lists the same flow on testnet, with every transaction.
 - **Or in a terminal, offline, in a minute:** `npm install && npm run demo`.
-- **Check the evidence yourself:** `npm run live -- verify` compares the deployed contract with this source and checks every recorded transaction on chain.
+- **Check the evidence yourself:** `npm run live -- verify` rebuilds the contract from this source and compares it byte for byte with the deployed code, checks every recorded transaction on chain, and re-verifies each ML-DSA-87 signature against the officer's registered key.
 - **Audit record:** [AUDIT.md](AUDIT.md) lists what was checked, how, and what was fixed.
 
 ## The problem
@@ -36,10 +36,10 @@ Requires Node.js 20 or newer.
 ```sh
 npm install
 npm run demo   # the whole story: sealing, consent, a bribed agent refused, a 2-officer review, revocation
-npm test       # 42 tests: cryptography and contract
+npm test       # 53 tests: cryptography, contract (with its ML-DSA-87 checks) and the web app's registry
 ```
 
-The demo uses the real cryptography and the real contract, on an in-memory EVM.
+The demo uses the real cryptography, real ML-DSA-87 signatures and the real contract, on an in-memory EVM. QoreChain's PQC precompiles are stood in for there ([`lib/localpqc.mjs`](lib/localpqc.mjs)): the stand-in accepts only signatures already verified with real ML-DSA-87. On testnet the real precompiles verify them.
 
 ## Run it live (QoreChain testnet, `qorechain-diana`)
 
@@ -50,6 +50,7 @@ npm install
 npm run live -- setup     # creates the demo accounts and prints the admin's qor1 address
 #   paste that address into https://dashboard.qorechain.io/faucet (100 test QOR)
 npm run live -- prepare   # funds the others; registers ML-DSA-87 keys; officers publish ML-KEM-1024 keys; opens the admin's EVM window
+npm run live -- pqcheck   # read-only, free: checks the chain's PQC precompiles with the officers' real keys
 npm run live -- deploy    # deploys OnceRegistry and registers the exchange's three officers
 npm run live -- demo      # the whole story on chain, with explorer links
 npm run live -- status    # balances, keys and windows at any time
@@ -59,18 +60,19 @@ npm run live -- verify    # anyone: checks the deployed code and every evidence 
 What happens on chain:
 
 - Every native transaction is hybrid-signed (secp256k1 + ML-DSA-87), except each account's one-time ML-DSA-87 key registration, which carries a proof of possession.
-- The contract calls (consent, requests, approvals, revocation) are EVM transactions and are signed with classical secp256k1, as all EVM-lane transactions are; the explorer marks them "not quantum-safe". What bounds them is the post-quantum-authorized window each runs in (see [SECURITY.md](SECURITY.md#signatures-on-chain)).
+- The contract calls (consent, requests, approvals, revocation) are EVM transactions and are signed with classical secp256k1, as all EVM-lane transactions are; the explorer marks them "not quantum-safe". Each runs in a post-quantum-authorized window, and **requests and approvals also carry the officer's ML-DSA-87 signature, which the contract verifies** with the PQC Key Status (`0x0a02`) and PQC Verify (`0x0a01`) precompiles. The run includes an approval sent from Ben's account without his ML-DSA-87 key, refused with `BadPqSignature` (see [SECURITY.md](SECURITY.md#signatures-on-chain)).
 - Each officer publishes an ML-KEM-1024 key in QoreChain's key registry. Ada reads those keys from the chain and seals to them; she never takes a key from the officers directly.
 - Ada's and the officers' EVM windows are scoped to the OnceRegistry address, so their accounts cannot send EVM transactions anywhere else.
-- The transactions are saved to `evidence/testnet-run.json` and `evidence/testnet-deployment.json`, and the sealed parcel Ada consented to in `evidence/sample-parcel.json`. That parcel predates the `mode` field: it was sealed with ML-KEM-1024 alone, and its fingerprint matches the consent on chain (`verify` checks this).
+- The transactions are saved to `evidence/testnet-run.json` and `evidence/testnet-deployment.json`, and the sealed parcel Ada consented to in `evidence/sample-parcel.json` (sealed in ML-KEM-1024 mode; its fingerprint matches the consent on chain, which `verify` checks). The first deployment, from before the contract checked ML-DSA-87 signatures, is kept in `evidence/archive/`.
 
 ## How it is built
 
 | Part | Where | What it does |
 |---|---|---|
 | Cryptography | [`lib/once.mjs`](lib/once.mjs) | AES-256-GCM document encryption, 2-of-3 Shamir split of the key, each share sealed with QoreSeal to one officer, grants re-sealed to the requester. Every ciphertext is bound (AAD) to the chain, platform, document, officer and request, so nothing can be replayed elsewhere. |
-| Contract | [`contracts/OnceRegistry.sol`](contracts/OnceRegistry.sol) | Platforms and their three officers, consent with purpose and expiry, revocation, two-officer access with the grant fingerprint, and read functions for the user's dashboard. |
-| Tests | [`test/`](test) | The bribed agent alone, an outsider, replayed grants, tampered parcels, self-approval, revoked and expired consent, late approvals. |
+| Contract | [`contracts/OnceRegistry.sol`](contracts/OnceRegistry.sol) | Platforms and their three officers, consent with purpose and expiry, revocation, two-officer access with the grant fingerprint, ML-DSA-87 signature checks on every request and approval (QoreChain PQC precompiles), and read functions for the user's dashboard. |
+| Signing | [`lib/pqsign.mjs`](lib/pqsign.mjs), [`lib/pqtext.mjs`](lib/pqtext.mjs) | The exact texts officers sign, ML-DSA-87 signing in QoreSign's message format, and an independent check of a transaction's signature against the officer's key on chain. |
+| Tests | [`test/`](test) | The bribed agent alone, an outsider, replayed grants, tampered parcels, self-approval, revoked and expired consent, late approvals, and forged, replayed or swapped ML-DSA-87 signatures. |
 | Demo | [`scripts/demo.mjs`](scripts/demo.mjs) | The full flow, end to end, offline. |
 | Testnet | [`lib/chain.mjs`](lib/chain.mjs), [`scripts/live.mjs`](scripts/live.mjs) | Accounts, hybrid-signed native transactions, key registration (ML-DSA-87 and ML-KEM-1024), scoped EVM windows, deployment and the live run. |
 
@@ -79,9 +81,9 @@ What happens on chain:
 The full model, with the threat model and contract notes, is in [SECURITY.md](SECURITY.md). In short:
 
 - **Enforced by cryptography:** client-side encryption; no single officer can decrypt (Shamir 2-of-3, each share sealed to a different officer key); no replay across documents, requests or officers; no silent downgrade from hybrid sealing.
-- **Enforced by the registry, for officers who use it:** consent per platform and document with an end date, revocation, and approval by a second officer. This is procedural: two officers who collude can exchange shares outside Once and leave no record.
+- **Enforced by the registry, for officers who use it:** consent per platform and document with an end date, revocation, and approval by a second officer, each request and approval signed with the officer's ML-DSA-87 key and verified by the contract. This is procedural: two officers who collude can exchange shares outside Once and leave no record.
 - **Not provided:** threshold decryption (the approved officer rebuilds the whole key on her device), proof of opening, taking back an opened document, hidden metadata.
-- **Scope of the demos:** the testnet run used keys registered on chain (ML-KEM-1024 mode) and the deployed contract. The web page seals in hybrid mode but generates the officers' keys in the browser and runs the registry's rules locally.
+- **Scope of the demos:** the testnet run used keys registered on chain (ML-KEM-1024 mode, ML-DSA-87 keys with proof of possession) and the deployed contract. The web page seals in hybrid mode but generates the officers' keys in the browser and runs a copy of the registry's rules, including the ML-DSA-87 check, locally.
 
 ## Status
 
@@ -89,10 +91,11 @@ The full model, with the threat model and contract notes, is in [SECURITY.md](SE
 - [x] Consent registry contract
 - [x] Two-officer access flow (request plus approval by a different officer), recorded on chain
 - [x] Attack demo: a single officer cannot open a file
-- [x] Tests (42) and offline demo
+- [x] Tests (53) and offline demo
 - [x] Hardening from an external review: explicit sealing mode, distinct officer keys, duplicate-share and approval checks before opening
 - [x] Testnet scripts: key registration, scoped windows, deployment, live run
 - [x] Live run on QoreChain testnet (`qorechain-diana`) with transaction evidence
+- [x] ML-DSA-87 signatures on requests and approvals, verified inside the contract (redeployed and rerun on testnet, 1 Dec 2026)
 - [x] Web app: Ada's side, the compliance desk and her access record (`web/`, built to `docs/` and hosted on Netlify; run locally with `npm run web`)
 - [ ] Demo video
 

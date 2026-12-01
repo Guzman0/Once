@@ -18,6 +18,7 @@ import {
   loadAccounts, loadDeployment, openWindow, pqcRegistered, registerKemKey, registerPqcKey, registeredKemKey,
   registryAs, saveDeployment, send, sendQor, short, windowStatus, wouldRevert,
 } from "../lib/chain.mjs";
+import { compile } from "./compile.mjs";
 import { createParcel, grantShare, openOwnShare, openWithGrant, decryptWithShares, parcelHash } from "../lib/once.mjs";
 import { fetchKemKey } from "@qorechain/sdk";
 import { pqKeyFromSeed } from "@qorechain/qoresign";
@@ -259,8 +260,13 @@ const commands = {
     const registry = d.registry.toLowerCase();
 
     console.log(c.b(`Checking the evidence against ${CHAIN_ID}`));
-    const code = await provider.getCode(d.registry);
-    check(code.toLowerCase() === artifact().deployedBytecode.toLowerCase(), "deployed code matches contracts/OnceRegistry.sol as built here", d.registry);
+    // Rebuild the source here with Unix and with Windows line endings; the
+    // deployed code must equal one of them byte for byte (only solc's metadata
+    // hash, which covers the source text, differs between the two).
+    const code = (await provider.getCode(d.registry)).toLowerCase();
+    const built = ["lf", "crlf"].find((eol) => compile({ eol }).deployedBytecode.toLowerCase() === code);
+    check(Boolean(built), "deployed code is contracts/OnceRegistry.sol, rebuilt here byte for byte",
+      built ? `${d.registry}, source with ${built === "crlf" ? "Windows" : "Unix"} line endings` : d.registry);
 
     const evmTxs = [["deploy", d.deployTx], ["register the exchange", d.registerPlatformTx], ...run.steps.filter((x) => x.tx?.startsWith("0x")).map((x) => [x.step, x.tx])];
     for (const [label, hash] of evmTxs) {

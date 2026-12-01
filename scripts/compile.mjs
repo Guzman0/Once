@@ -15,10 +15,18 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "contracts", "OnceRegistry.sol");
 const OUT = path.join(ROOT, "build", "OnceRegistry.json");
 
-export function compile() {
+/**
+ * Compile contracts/OnceRegistry.sol and write build/OnceRegistry.json.
+ * `eol` forces line endings ("lf" or "crlf") before compiling, without writing:
+ * solc's metadata hash covers the source text, so a checkout with Windows line
+ * endings gives the same code with a different metadata hash at the end.
+ */
+export function compile({ eol } = {}) {
+  let source = fs.readFileSync(SRC, "utf8");
+  if (eol) source = source.replace(/\r\n/g, "\n").replace(/\n/g, eol === "crlf" ? "\r\n" : "\n");
   const input = {
     language: "Solidity",
-    sources: { "OnceRegistry.sol": { content: fs.readFileSync(SRC, "utf8") } },
+    sources: { "OnceRegistry.sol": { content: source } },
     settings: {
       optimizer: { enabled: true, runs: 200 },
       viaIR: true,
@@ -36,6 +44,7 @@ export function compile() {
     contractName: "OnceRegistry", compiler: solc.version(), abi: c.abi,
     bytecode: "0x" + c.evm.bytecode.object, deployedBytecode: "0x" + c.evm.deployedBytecode.object,
   };
+  if (eol) return artifact;
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(artifact, null, 2) + "\n");
   return artifact;

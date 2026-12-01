@@ -91,7 +91,7 @@
     <section class="office" aria-labelledby="office-title">
       <h2 id="office-title">Example Exchange compliance desk</h2>
       <p class="hint">Three officers. Each holds one sealed share of the key. One share alone opens nothing.</p>
-      <p class="sim-note">This demo runs in your browser so you need no wallet: the officers' keys are generated here, and a copy of OnceRegistry's rules runs here. The encryption is the real library. Nothing on this page is sent to a chain or a server. The deployed contract and its run are <a href="#live">below</a>.</p>
+      <p class="sim-note">This demo runs in your browser so you need no wallet: the officers' keys are generated here, and a copy of OnceRegistry's rules runs here, including its check of each officer's ML-DSA-87 signature. The encryption and signatures are the real libraries. Nothing on this page is sent to a chain or a server. The deployed contract and its run are <a href="#live">below</a>.</p>
 
       <ul class="officers" id="officers"></ul>
 
@@ -153,6 +153,7 @@
         <h3>Enforced by the registry, for anyone who uses it</h3>
         <ul>
           <li>Consent, purpose and end date; revocation; one officer requests and a different officer approves.</li>
+          <li>Each request and approval must be signed with the officer's ML-DSA-87 key, and the contract verifies it on chain. Breaking an officer's classical (secp256k1) key is not enough to approve as them.</li>
           <li>This is a procedural control. Two officers who collude can exchange shares outside Once and never touch the registry.</li>
         </ul>
       </div>

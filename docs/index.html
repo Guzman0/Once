@@ -6,7 +6,7 @@
   <title>Once: KYC that no single insider can read</title>
   <meta name="description" content="Hand over your ID once. It stays sealed, and no single compliance officer can open it. Built on QoreChain with post-quantum encryption." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23172540'/%3E%3Cg fill='none' stroke-width='12'%3E%3Ccircle cx='50' cy='50' r='34' stroke='%23e6ebe4' stroke-dasharray='58 155.6' transform='rotate(-140 50 50)'/%3E%3Ccircle cx='50' cy='50' r='34' stroke='%23e6ebe4' stroke-dasharray='58 155.6' transform='rotate(-20 50 50)'/%3E%3Ccircle cx='50' cy='50' r='34' stroke='%23a8834a' stroke-dasharray='58 155.6' transform='rotate(100 50 50)'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='17' fill='%23d6453a'/%3E%3C/svg%3E" />
-  <script type="module" crossorigin src="./assets/index-J8nYOoJ0.js"></script>
+  <script type="module" crossorigin src="./assets/index-D7kFPwS1.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-DZmlORCe.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
       <h1>Once</h1>
     </div>
     <p class="lede">Hand over your ID once. It stays sealed, and no single compliance officer can open it.</p>
-    <p class="meta">Deployed on QoreChain testnet: OnceRegistry at <code>0x7fCC5E7bea3aE992239F290468cD3D1B37756788</code>, with the full flow run on chain in 17 transactions you can open (<a href="#live">see the run</a>). The demo below uses the same encryption code and the same rules, in your browser, so you can try it without a wallet.</p>
+    <p class="meta">Deployed on QoreChain testnet: OnceRegistry at <code>0xbCaa5A46Ce5fc9B115f3B6DCca01f1fA06Af0024</code>, with the full flow run on chain in 17 transactions you can open (<a href="#live">see the run</a>). The demo below uses the same encryption code and the same rules, in your browser, so you can try it without a wallet.</p>
     <nav class="hero-actions" aria-label="Start here">
       <a class="btn-link primary" href="#desk">Try the demo</a>
       <a class="btn-link" href="#live">See it on testnet</a>
@@ -92,7 +92,7 @@
     <section class="office" aria-labelledby="office-title">
       <h2 id="office-title">Example Exchange compliance desk</h2>
       <p class="hint">Three officers. Each holds one sealed share of the key. One share alone opens nothing.</p>
-      <p class="sim-note">This demo runs in your browser so you need no wallet: the officers' keys are generated here, and a copy of OnceRegistry's rules runs here. The encryption is the real library. Nothing on this page is sent to a chain or a server. The deployed contract and its run are <a href="#live">below</a>.</p>
+      <p class="sim-note">This demo runs in your browser so you need no wallet: the officers' keys are generated here, and a copy of OnceRegistry's rules runs here, including its check of each officer's ML-DSA-87 signature. The encryption and signatures are the real libraries. Nothing on this page is sent to a chain or a server. The deployed contract and its run are <a href="#live">below</a>.</p>
 
       <ul class="officers" id="officers"></ul>
 
@@ -154,6 +154,7 @@
         <h3>Enforced by the registry, for anyone who uses it</h3>
         <ul>
           <li>Consent, purpose and end date; revocation; one officer requests and a different officer approves.</li>
+          <li>Each request and approval must be signed with the officer's ML-DSA-87 key, and the contract verifies it on chain. Breaking an officer's classical (secp256k1) key is not enough to approve as them.</li>
           <li>This is a procedural control. Two officers who collude can exchange shares outside Once and never touch the registry.</li>
         </ul>
       </div>
@@ -172,10 +173,10 @@
   <section class="live" id="live" aria-labelledby="live-title">
     <h2 id="live-title">The same flow, live on QoreChain testnet</h2>
     <p class="chain-note">On chain: real transactions you can open in the explorer.</p>
-    <p class="hint">The deployed contract on <code>qorechain-diana</code> (EVM chain ID 9800) is <a id="live-contract" href="https://explore.qore.network/tx/24E77EC58CD644873358AB4C361807FAF747B20FCDA132EA9E7C8C49767DAE0F" rel="noopener">0x7fCC5E7bea3aE992239F290468cD3D1B37756788</a>. Below is the same flow as the demo, run against it on 27 November 2026: 17 transactions, plus two actions the contract refused. Each link opens the transaction in the explorer; switch the explorer to Testnet if it shows mainnet. Anyone can re-check all of it with <code>npm run live -- verify</code>.</p>
+    <p class="hint">The deployed contract on <code>qorechain-diana</code> (EVM chain ID 9800) is <a id="live-contract" href="https://explore.qore.network/tx/C4301B6A424396425572E742FA1C0D5EBE86390F6192DDE8EB28B54875A61992" rel="noopener">0xbCaa5A46Ce5fc9B115f3B6DCca01f1fA06Af0024</a>. Below is the same flow as the demo, run against it on 1 December 2026: 17 transactions, plus three actions the contract refused. Each link opens the transaction in the explorer; switch the explorer to Testnet if it shows mainnet. Anyone can re-check all of it with <code>npm run live -- verify</code>.</p>
     <ol class="live-steps" id="live-steps">
-      <li>OnceRegistry deployed <a href="https://explore.qore.network/tx/24E77EC58CD644873358AB4C361807FAF747B20FCDA132EA9E7C8C49767DAE0F" rel="noopener" title="0x21f708b1060da9d8b91ecc78e58fe4b111d4441ff734ca0d356c08e5d13ab39a">0x21f708b1...</a></li>
-      <li>Example Exchange registers its three officers <a href="https://explore.qore.network/tx/67817C639577186F34E394D6D51D67C0CAA504D7BD827F9F750F0EFA53C56361" rel="noopener" title="0xb617b6a9bd3d90102d194e77d2b0fbb8485fd21487e91e4a68a85341ffe086ce">0xb617b6a9...</a></li>
+      <li>OnceRegistry deployed <a href="https://explore.qore.network/tx/C4301B6A424396425572E742FA1C0D5EBE86390F6192DDE8EB28B54875A61992" rel="noopener" title="0xca30a53d36a8e946533c7b555ea8becdb43dbf6d768b5f52d41f1758246cb984">0xca30a53d...</a></li>
+      <li>Example Exchange registers its three officers <a href="https://explore.qore.network/tx/57CEE31A5B3EAC4A1BE2FBF7C07E23F3C25B2AE208834136BEA162DF3BCFD6E8" rel="noopener" title="0x0fea3684355ba8151d834a2730a34b872ace56bb2e856ee52da5c7d3257e6123">0x0fea3684...</a></li>
       <li>Ada registers an ML-DSA-87 key with proof of possession <a href="https://explore.qore.network/tx/44E59614468703F4353147A92E1F9799A745C692BE49D58E92846CDAC3FCFDB9" rel="noopener" title="44E59614468703F4353147A92E1F9799A745C692BE49D58E92846CDAC3FCFDB9">44E5961446...</a></li>
       <li>Sarah registers an ML-DSA-87 key with proof of possession <a href="https://explore.qore.network/tx/4EEEFDD505A2A91001C2CE2C77D3DF4FDAC1CEBD0890C0F35BCACEF21E711F63" rel="noopener" title="4EEEFDD505A2A91001C2CE2C77D3DF4FDAC1CEBD0890C0F35BCACEF21E711F63">4EEEFDD505...</a></li>
       <li>Ben registers an ML-DSA-87 key with proof of possession <a href="https://explore.qore.network/tx/5AA79D8F0B53E67C8549F23BF3E9555CF9D90B6250DA757FE3011AED6ACEC082" rel="noopener" title="5AA79D8F0B53E67C8549F23BF3E9555CF9D90B6250DA757FE3011AED6ACEC082">5AA79D8F0B...</a></li>
@@ -183,15 +184,16 @@
       <li>Sarah publishes an ML-KEM-1024 key to the chain's key registry <a href="https://explore.qore.network/tx/CB9B52927D0AE6845F78987F51220BCA088EE917D4984733861081D58C7C17FB" rel="noopener" title="CB9B52927D0AE6845F78987F51220BCA088EE917D4984733861081D58C7C17FB">CB9B52927D...</a></li>
       <li>Ben publishes an ML-KEM-1024 key to the chain's key registry <a href="https://explore.qore.network/tx/62CE253387A62DD930E3F6298C33BA470187B3913ECBAF80C2C63982F9A64E0A" rel="noopener" title="62CE253387A62DD930E3F6298C33BA470187B3913ECBAF80C2C63982F9A64E0A">62CE253387...</a></li>
       <li>Tom publishes an ML-KEM-1024 key to the chain's key registry <a href="https://explore.qore.network/tx/75B83507DAC6FE70AF67DC91EEAAB6B6D22DC80DE9FAECF6C86AE15853C86BFF" rel="noopener" title="75B83507DAC6FE70AF67DC91EEAAB6B6D22DC80DE9FAECF6C86AE15853C86BFF">75B83507DA...</a></li>
-      <li>Ada opens an EVM window scoped to OnceRegistry only <a href="https://explore.qore.network/tx/EF0721C46F41A19263733B8F9039E2F902447DE4689436F448F42C0C07DC1E64" rel="noopener" title="EF0721C46F41A19263733B8F9039E2F902447DE4689436F448F42C0C07DC1E64">EF0721C46F...</a></li>
-      <li>Sarah opens an EVM window scoped to OnceRegistry only <a href="https://explore.qore.network/tx/19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E" rel="noopener" title="19FD35B5A8CA78BF7307847AD691368C4A36EEB53D9ADDB18F49BCA9F3AC109E">19FD35B5A8...</a></li>
-      <li>Ben opens an EVM window scoped to OnceRegistry only <a href="https://explore.qore.network/tx/1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058" rel="noopener" title="1A37E874FBA22CF92E036D865CA9796B88D80661628D048C3A572117D08F6058">1A37E874FB...</a></li>
-      <li>Ada grants consent <a href="https://explore.qore.network/tx/73675D9CD192A5800BF201779C42382F797956D996CC0816A868D668F900167E" rel="noopener" title="0x42226b96e61df98b0675e457ebeb701654197ca4cae912ba7c4640fecdfa5a95">0x42226b96...</a></li>
-      <li>Sarah requests access alone <a href="https://explore.qore.network/tx/AA54511140AA07DA11F705E038D0D597828DE78BA0C8E9FAE90124F34D2D1657" rel="noopener" title="0xf032f0cfe62088ffce1ed86e287f0ec434df0c1086c5e59eab794daa630bfaa8">0xf032f0cf...</a></li>
+      <li>Ada opens an EVM window scoped to OnceRegistry only <a href="https://explore.qore.network/tx/E321441CC7569F5029C380C1705F4644577A0A1FFDAB2F8371BED4369F4E233A" rel="noopener" title="E321441CC7569F5029C380C1705F4644577A0A1FFDAB2F8371BED4369F4E233A">E321441CC7...</a></li>
+      <li>Sarah opens an EVM window scoped to OnceRegistry only <a href="https://explore.qore.network/tx/90ED1C4E2BBA31DE27FAD0281FBDD083C1F4269EE9DD8A00A5EEB77AA57F8E12" rel="noopener" title="90ED1C4E2BBA31DE27FAD0281FBDD083C1F4269EE9DD8A00A5EEB77AA57F8E12">90ED1C4E2B...</a></li>
+      <li>Ben opens an EVM window scoped to OnceRegistry only <a href="https://explore.qore.network/tx/79AB4E2401CB856CA29785A04F6885A86CA8232BE073ABA655CB57D7152F02A6" rel="noopener" title="79AB4E2401CB856CA29785A04F6885A86CA8232BE073ABA655CB57D7152F02A6">79AB4E2401...</a></li>
+      <li>Ada grants consent <a href="https://explore.qore.network/tx/2E48E0CBF1B01037B38C0267F6B78E7F45566B7AFD544D350F7FA1D9544531E5" rel="noopener" title="0x7be58a14c97f58cc234970305d67fd33b7bfbec4a0c74ab7d524116251e3b451">0x7be58a14...</a></li>
+      <li>Sarah requests access alone, signed with her ML-DSA-87 key <a href="https://explore.qore.network/tx/8C0E2C608FE8AB5E3FBDD90FECE246A1C1B49D561AD824189121FF51B0605FC6" rel="noopener" title="0xf6f52f7cd5517f049aa3a334ce207ba96d273a544d946bb849a74df885d60241">0xf6f52f7c...</a></li>
       <li>Sarah tries to approve her own request <span class="refused">refused by the contract (SelfApproval)</span></li>
-      <li>Sarah requests access for a review <a href="https://explore.qore.network/tx/5D36860B3BB598C56D3EF983BE01A819A4504CE9AFF99D0F75EAAB36B63FE02B" rel="noopener" title="0xcfe2c39d50999ddfe24eb65e67bc6b4e58ef14b797b51fc7d1cbc490dfb7f008">0xcfe2c39d...</a></li>
-      <li>Ben approves with the grant fingerprint <a href="https://explore.qore.network/tx/080332ED7F3D766468F05D9EC99833910A983789A3836611C2050F5B935D774C" rel="noopener" title="0xe370bbbcf26419483e0a7fe199b389e989ef4f557fd593eab076a447319ebed3">0xe370bbbc...</a></li>
-      <li>Ada revokes consent <a href="https://explore.qore.network/tx/040E66502FFFAED9B85000BA424D34912C8B7350B5D7777680FC53A7697D947B" rel="noopener" title="0xb3335b7d942a807b56156f81561b14d0c26c324b790b3fa83275537e1e2af1e0">0xb3335b7d...</a></li>
+      <li>An approval sent from Ben's account without his ML-DSA-87 key <span class="refused">refused by the contract (BadPqSignature)</span></li>
+      <li>Sarah requests access for a review, signed with her ML-DSA-87 key <a href="https://explore.qore.network/tx/659B06F7E72FA2A0909BF8FE46E4DD962201ECF9EB5C8BB759B4F3F3EEB73CB8" rel="noopener" title="0x4e0a381719676f9dccc5c4feded7829d6e99bad306f99e5dcfb3310729903eff">0x4e0a3817...</a></li>
+      <li>Ben approves with the grant fingerprint, signed with his ML-DSA-87 key <a href="https://explore.qore.network/tx/2EE0263D96A6ACFC5087DE887EE23EAA6D0E435C802E488B9EE9E74A340468FE" rel="noopener" title="0xd01d31b2565c39e8ad957235555d92a90060da4f6030d64301585667b254159b">0xd01d31b2...</a></li>
+      <li>Ada revokes consent <a href="https://explore.qore.network/tx/B461777002750ECC1C06505A29137882A5A39286AFF13A00B1EBB7857B7BAAB9" rel="noopener" title="0xd8919d10de49a0743cc3f8fefbba9fdfc0d7c03bfb7851346384637ad2d47404">0xd8919d10...</a></li>
       <li>Ben requests after revocation <span class="refused">refused by the contract (ConsentInactive)</span></li>
     </ol>
   </section>

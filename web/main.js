@@ -11,14 +11,16 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import { generateSealKeys } from "@qorechain/qoreseal";
 import { createParcel, openOwnShare, grantShare, openWithGrant, decryptWithShares, MAX_DOC_BYTES } from "../lib/once.mjs";
-import { SimRegistry } from "./sim.mjs";
+import { pqKeyFromSeed, pqSign, messagePqSignBytes } from "@qorechain/qoresign";
+import { SimRegistry, SIM_REGISTRY } from "./sim.mjs";
+import { requestText, approvalText } from "../lib/pqtext.mjs";
 
 const $ = (id) => document.getElementById(id);
 const CHAIN_ID = "qorechain-diana";
 const DAY = 86400;
 
 // ---------- two simulated exchanges, three officers each ----------
-const reg = new SimRegistry();
+const reg = new SimRegistry("qorechain-diana");
 let clockOffset = 0;
 reg.now = () => Math.floor(Date.now() / 1000) + clockOffset;
 
@@ -28,6 +30,18 @@ const EXCHANGES = [
 ].map((x) => ({ ...x, keys: x.officers.map(() => generateSealKeys()), id: reg.registerPlatform(x.name, x.officers) }));
 const DESK = EXCHANGES[0]; // the compliance desk shown on this page
 const [SARAH, BEN] = DESK.officers;
+
+// Each officer's ML-DSA-87 signing key, registered with the registry as on chain.
+const PQ = new Map();
+for (const x of EXCHANGES) for (const name of x.officers) {
+  PQ.set(name, pqKeyFromSeed(crypto.getRandomValues(new Uint8Array(32))));
+  reg.registerPqKey(name, PQ.get(name).publicKey);
+}
+const sign = (name, text) => pqSign(PQ.get(name).secretKey, messagePqSignBytes(reg.chainId, text));
+const signedRequest = (name, consentId, reason) =>
+  sign(name, requestText({ registry: SIM_REGISTRY, consentId, officer: name, nonce: reg.nonceOf(name), reason }));
+const signedApproval = (name, requestId, grantHash) =>
+  sign(name, approvalText({ registry: SIM_REGISTRY, requestId, officer: name, grantHash }));
 
 const state = {
   doc: null,
@@ -294,10 +308,11 @@ async function openAlone() {
 function selfApprove() {
   state.triedSelf = true;
   if (!deskCanAct(SARAH, "Asked to open the passport")) return render();
-  const rid = reg.requestAccess(SARAH, state.consentId, "Quick look");
-  log(REGISTRY, SARAH, `Request #${rid}: "Quick look"`, "Pending");
+  const rid = reg.requestAccess(SARAH, state.consentId, "Quick look", signedRequest(SARAH, state.consentId, "Quick look"));
+  log(REGISTRY, SARAH, `Request #${rid}: "Quick look" (ML-DSA-87 signature checked)`, "Pending");
   try {
-    reg.approveAccess(SARAH, rid, "0x" + "11".repeat(32));
+    const fake = "0x" + "11".repeat(32);
+    reg.approveAccess(SARAH, rid, fake, signedApproval(SARAH, rid, fake));
     stamp("approved", "Approved", "This should never happen.");
   } catch (err) {
     refuse(err, SARAH, `Tried to approve her own request #${rid}`);
@@ -309,9 +324,9 @@ function request() {
   const reason = $("reason").value;
   if (!deskCanAct(SARAH, `Asked to open the passport: "${reason}"`)) return render();
   try {
-    const rid = reg.requestAccess(SARAH, state.consentId, reason);
+    const rid = reg.requestAccess(SARAH, state.consentId, reason, signedRequest(SARAH, state.consentId, reason));
     state.requestId = rid;
-    log(REGISTRY, SARAH, `Request #${rid}: "${reason}"`, "Pending");
+    log(REGISTRY, SARAH, `Request #${rid}: "${reason}" (ML-DSA-87 signature checked)`, "Pending");
     stamp("note", "Pending", `Request #${rid} is on Ada's record. A second officer has to approve it.`);
   } catch (err) {
     if (state.ended) state.refusedAfterEnd = true;
@@ -325,10 +340,10 @@ function approve() {
   const { grant, grantHash } = grantShare({
     parcel: state.parcel, requestId: rid, from: 1, fromKeys: DESK.keys[1], to: 0, toRecipient: DESK.keys[0],
   });
-  reg.approveAccess(BEN, rid, grantHash);
+  reg.approveAccess(BEN, rid, grantHash, signedApproval(BEN, rid, grantHash));
   state.grant = grant;
-  stamp("approved", "Approved", `${BEN} re-sealed his share to ${SARAH} for request #${rid} only.`);
-  log(REGISTRY, BEN, `Approved request #${rid}; fingerprint of his re-sealed share ${grantHash.slice(0, 12)}...`, "Approved", true);
+  stamp("approved", "Approved", `${BEN} re-sealed his share to ${SARAH} for request #${rid} only, and signed the approval with his ML-DSA-87 key.`);
+  log(REGISTRY, BEN, `Approved request #${rid} (ML-DSA-87 signature checked); fingerprint of his re-sealed share ${grantHash.slice(0, 12)}...`, "Approved", true);
   render();
 }
 
