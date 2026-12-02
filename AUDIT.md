@@ -85,7 +85,7 @@ This is a self-review, not an independent security audit. Neither Once nor QoreS
 | Redeployed with ML-DSA-87 checks on requests and approvals | Done | `0xbCaa5A46Ce5fc9B115f3B6DCca01f1fA06Af0024`; full run recorded in `evidence/` (17 transactions, three refusals) |
 | Contract calls the PQC precompiles | Verified | QoreChain's "First contract with a PQC check" badge, checked by the organisers on the deployment transaction |
 | Deployed code is this source | Verified locally | Rebuilding `contracts/OnceRegistry.sol` with Windows line endings reproduces the deployed build artifact byte for byte |
-| `verify` on testnet with the new signature re-check | Open | Run `npm run live -- verify` (no accounts needed); not yet re-run after the signature check was added |
+| `verify` on testnet with the new signature re-check | Verified | `npm run live -- verify`, 3 Dec 2026: deployed code, every evidence transaction, and each request's and approval's ML-DSA-87 signature re-verified against the officer's registered key on chain. "Every check passed." |
 | Tests | Verified | 53 passing, including forged, swapped, replayed and cross-chain signatures |
 
 ## 6. Repository
