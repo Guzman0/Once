@@ -28,8 +28,24 @@ const EXCHANGES = [
   { name: "Example Exchange", officers: ["Sarah", "Ben", "Tom"] },
   { name: "Harbor Exchange", officers: ["Lucy", "Mark", "Paul"] },
 ].map((x) => ({ ...x, keys: x.officers.map(() => generateSealKeys()), id: reg.registerPlatform(x.name, x.officers) }));
-const DESK = EXCHANGES[0]; // the compliance desk shown on this page
-const [SARAH, BEN] = DESK.officers;
+// The compliance desk shown on this page: Example Exchange until Ada seals her
+// document for another exchange, then that exchange's officers.
+let DESK = EXCHANGES[0];
+let [SARAH, BEN] = DESK.officers;
+
+function setDesk(exchange) {
+  if (exchange === DESK) return;
+  const [oldA, oldB] = DESK.officers;
+  DESK = exchange;
+  [SARAH, BEN] = DESK.officers;
+  $("officers").replaceChildren();
+  renderOfficers(false);
+  // Swap the officers' names in the desk's buttons and text.
+  const swap = (t) => t.replace(new RegExp(`\\b${oldA}\\b`, "g"), SARAH).replace(new RegExp(`\\b${oldB}\\b`, "g"), BEN);
+  const walker = document.createTreeWalker($("desk"), NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) n.nodeValue = swap(n.nodeValue);
+  for (const img of $("desk").querySelectorAll("img[alt]")) img.alt = swap(img.alt);
+}
 
 // Each officer's ML-DSA-87 signing key, registered with the registry as on chain.
 const PQ = new Map();
@@ -227,7 +243,7 @@ function render() {
   });
 }
 
-function renderOfficers() {
+function renderOfficers(withExchanges = true) {
   $("office-title").textContent = `${DESK.name} compliance desk`;
   const ul = $("officers");
   DESK.officers.forEach((name, k) => {
@@ -238,6 +254,7 @@ function renderOfficers() {
     li.querySelector("span").textContent = `Officer ${k + 1}. Holds 1 of 3 shares.`;
     ul.append(li);
   });
+  if (!withExchanges) return;
   const sel = $("exchange");
   EXCHANGES.forEach((x, k) => sel.append(new Option(x.name, String(k))));
 }
@@ -256,6 +273,7 @@ async function seal() {
     chainId: CHAIN_ID, platformId: exchange.id, officers: exchange.keys, document: state.doc,
   });
   Object.assign(state, { parcel, parcelHash, exchange });
+  setDesk(exchange);
   $("cipher").textContent = parcel.ciphertext.slice(0, 1400);
   $("doc-sealed").hidden = false;
   $("doc-caption").textContent = `Encrypted in this browser. What ${exchange.name} stores.`;
