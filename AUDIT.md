@@ -50,7 +50,7 @@ This is a self-review, not an independent security audit. Neither Once nor QoreS
 | Compiles with no warnings | Verified | solc 0.8.28; the build now prints any warnings |
 | Gas | Verified | Measured in a test and recorded in SECURITY.md |
 | Open platform registration; unbounded strings; several consents per parcel; one error name for self-approval and self-denial; officers fixed per platform | Documented | Kept as deployed: changing the contract would mean a new deployment and a new testnet run |
-| Deployed code matches this source | Verified | `npm run live -- verify` against testnet, 28 Nov 2026: the code at the contract address matches `contracts/OnceRegistry.sol` as built from this repository |
+| Deployed code matches this source | Verified (first deployment) | `npm run live -- verify` against testnet, 28 Nov 2026, for the first deployment `0x7fCC…8788`, now in `evidence/archive/`: the code at the contract address matches `contracts/OnceRegistry.sol` as built from this repository |
 
 ## 4. Web app (`web/`)
 
@@ -78,6 +78,16 @@ This is a self-review, not an independent security audit. Neither Once nor QoreS
 | Scoped windows admit OnceRegistry only | Documented | Opened with `allowedTargets`; a call to another contract was not attempted on testnet |
 | Re-run from fresh accounts | Open | Possible with the scripts; not repeated |
 
+### Second deployment (1 Dec 2026): on-chain ML-DSA-87 checks
+
+| Item | Status | How |
+|---|---|---|
+| Redeployed with ML-DSA-87 checks on requests and approvals | Done | `0xbCaa5A46Ce5fc9B115f3B6DCca01f1fA06Af0024`; full run recorded in `evidence/` (17 transactions, three refusals) |
+| Contract calls the PQC precompiles | Verified | QoreChain's "First contract with a PQC check" badge, checked by the organisers on the deployment transaction |
+| Deployed code is this source | Verified locally | Rebuilding `contracts/OnceRegistry.sol` with Windows line endings reproduces the deployed build artifact byte for byte |
+| `verify` on testnet with the new signature re-check | Open | Run `npm run live -- verify` (no accounts needed); not yet re-run after the signature check was added |
+| Tests | Verified | 53 passing, including forged, swapped, replayed and cross-chain signatures |
+
 ## 6. Repository
 
 | Item | Status | How |
@@ -90,4 +100,4 @@ This is a self-review, not an independent security audit. Neither Once nor QoreS
 | Fresh clone works | Verified | `npm ci`, `npm test`, `npm run demo` from a clean clone |
 | Licence, README, AI disclosure | Verified | MIT; README; AI_USAGE.md |
 | Repository description and topics | Open | Set on GitHub (owner) |
-| Cover image and demo video | Open | Before submission |
+| Cover image and demo video | Done | Cover on the project page; video at https://youtu.be/qhsG0uKI7bE |
