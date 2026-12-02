@@ -10,6 +10,7 @@ Built for Build Before Q-Day, the QoreChain Developer Fest (Encrypted Apps).
 - **Every track requirement mapped to its evidence, and the full live run with transaction links:** [JUDGES.md](JUDGES.md).
 - **The key moment:** a bribed compliance officer cannot open a passport with her one share (cryptography), and cannot approve her own request; and someone who has broken an officer's secp256k1 key still cannot approve without that officer's ML-DSA-87 key ([both refused by the contract on chain](JUDGES.md#the-live-run-1-dec-2026)).
 - **What is and isn't cryptographic:** [Security model](#security-model). Once uses Shamir 2-of-3 key splitting, not threshold decryption, and says exactly what that does and does not protect.
+- **Watch the demo:** [youtu.be/qhsG0uKI7bE](https://youtu.be/qhsG0uKI7bE) (2:18).
 - **Try it in your browser:** [once-kyc.netlify.app](https://once-kyc.netlify.app/). The encryption, the 2-of-3 split and the ML-DSA-87 signatures are real; the officers' keys are generated in the page and a copy of the registry's rules runs locally, so no wallet is needed. The page lists the same flow on testnet, with every transaction.
 - **Or in a terminal, offline, in a minute:** `npm install && npm run demo`.
 - **Check the evidence yourself:** `npm run live -- verify` rebuilds the contract from this source and compares it byte for byte with the deployed code, checks every recorded transaction on chain, and re-verifies each ML-DSA-87 signature against the officer's registered key.
@@ -97,7 +98,7 @@ The full model, with the threat model and contract notes, is in [SECURITY.md](SE
 - [x] Live run on QoreChain testnet (`qorechain-diana`) with transaction evidence
 - [x] ML-DSA-87 signatures on requests and approvals, verified inside the contract (redeployed and rerun on testnet, 1 Dec 2026)
 - [x] Web app: Ada's side, the compliance desk and her access record (`web/`, built to `docs/` and hosted on Netlify; run locally with `npm run web`)
-- [ ] Demo video
+- [x] Demo video: [youtu.be/qhsG0uKI7bE](https://youtu.be/qhsG0uKI7bE)
 
 ## Credits
 

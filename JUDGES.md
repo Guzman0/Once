@@ -4,7 +4,7 @@
 
 Explorer links open on `explore.qore.network`; switch the explorer to **Testnet** if a link shows nothing. The explorer looks transactions up by their native QoreChain hash, so EVM transactions are linked by theirs; the table shows the EVM (`0x`) hash as the link text. The mapping is in [`evidence/explorer-links.json`](evidence/explorer-links.json). The contract link opens its deployment transaction.
 
-**Live app:** [once-kyc.netlify.app](https://once-kyc.netlify.app/). **Demo video:** link coming before submission. **Check the evidence yourself:** `npm install && npm run live -- verify` (no accounts needed; it rebuilds the contract from source, checks every transaction, and re-verifies every ML-DSA-87 signature against the officer's key on chain).
+**Live app:** [once-kyc.netlify.app](https://once-kyc.netlify.app/). **Demo video:** [youtu.be/qhsG0uKI7bE](https://youtu.be/qhsG0uKI7bE) (2:18; its closing testnet scenes show the first deployment, before the on-chain ML-DSA-87 check; the current run is below). **Check the evidence yourself:** `npm install && npm run live -- verify` (no accounts needed; it rebuilds the contract from source, checks every transaction, and re-verifies every ML-DSA-87 signature against the officer's key on chain).
 
 ## How it works
 
